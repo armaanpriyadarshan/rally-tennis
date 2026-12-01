@@ -1919,3 +1919,6 @@ still in the air, both in a stroke's finish, for two or three frames.
   court-level highlights (rate, pitch, length; the older men's broadcasts were commentary and they were described instead) and
   rebuilt from CC0/CC BY grunt recordings pitched and stretched to each man. The game keeps its one grunt (audio/grunt.mp3) as before.
   The downloaded audio is deleted; the measurements are kept at ~/.cache/rally-research/grunt_measures.json.
+- The on-screen signs of the computer's head (energy bars under the names, the Tight / Tired / On a roll tags, the insight chip) are
+  gone (he said "get rid of the hud indicators they suck"). What the minds do in play is unchanged; the stats panel at the end still
+  lists energy left, the computer's reads, wrong-footings and pattern points.
