@@ -1922,3 +1922,5 @@ still in the air, both in a stroke's finish, for two or three frames.
 - The on-screen signs of the computer's head (energy bars under the names, the Tight / Tired / On a roll tags, the insight chip) are
   gone (he said "get rid of the hud indicators they suck"). What the minds do in play is unchanged; the stats panel at the end still
   lists energy left, the computer's reads, wrong-footings and pattern points.
+- The draw's scores: each set's games are lime for the man who won that set (he said "on the scores the yellow should highlight the
+  person who won the set instead of just who won the match"); before, the match winner's whole line was lime.

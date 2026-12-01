@@ -121,7 +121,8 @@
   .tie small { font: 400 calc(var(--u) * 1.1)/1 var(--f); color: var(--dim); width: calc(var(--u) * 1.4); }
   .tie b { flex: 1; font-weight: 400; }
   .tie i { font-style: normal; font-variant-numeric: tabular-nums; letter-spacing: .14em; }
-  .tie div.w i { color: var(--lime); font-weight: 700; }
+  .tie i em { font-style: normal; }
+  .tie i em.sw { color: var(--lime); font-weight: 700; }
   /* a draw of 32: its first round packed tighter, and the whole draw scrolls if it still does not fit */
   .draw { overflow-y: auto; scrollbar-width: none; }
   .draw.big .rnd:first-child .tie div, .draw.big .rnd:nth-child(2) .tie div { height: calc(var(--u) * 2.15); font-size: calc(var(--u) * 1.2); }

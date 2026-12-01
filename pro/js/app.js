@@ -341,7 +341,7 @@ class App {
     const injM = (id, R) => R && !R.bye && (R.wo || R.ret) && R.loser === id ? `<em class="injic" title="${R.wo ? 'Walkover' : 'Retired'} · injured">${PLASTER}</em>` : season && season.injury && season.injury(id) && !past ? `<em class="injic" title="Injured">${PLASTER}</em>` : '';
     // a line of a tie: seed, name, his games set by set (w/o for a walkover, ret. after the score of the man who stopped), or Bye
     const line = (id, m) => { if (id == null) return m.res && m.res.bye ? '<div class="bye"><small></small><b>Bye</b></div>' : '<div><small></small><b>—</b></div>';
-      const R = m.res, w = R && R.winner === id, sc = !R || R.bye ? '' : R.wo ? (w ? '' : 'W/O') : R.sets.map(x => x.g[R.a === id ? 0 : 1]).join(' ') + (R.ret && !w ? ' RET.' : '');
+      const R = m.res, w = R && R.winner === id, sc = !R || R.bye ? '' : R.wo ? (w ? '' : 'W/O') : R.sets.map(x => { const me = R.a === id ? 0 : 1; return `<em class="${x.g[me] > x.g[1 - me] ? 'sw' : ''}">${x.g[me]}</em>`; }).join(' ') + (R.ret && !w ? ' RET.' : '');   /* (each set's games lime for the man who won that set - he said "the yellow should highlight the person who won the set instead of just who won the match") */
       return `<div class="${w ? 'w' : ''} ${id === me ? 'you' : ''}"><small>${d.seedNo[id] || ''}</small><b>${esc(pname(id))}${injM(id, R)}</b><i>${sc}</i></div>`; };
     const blank = { a: null, b: null, res: null };   // (a round not reached yet: its places, empty)
     const tie = m => `<div class="tie ${m.a === me || m.b === me ? 'me' : ''}">${line(m.a, m)}${line(m.b, m)}</div>`;
