@@ -1937,3 +1937,6 @@ still in the air, both in a stroke's finish, for two or three frames.
   right?"): Match.fatK = the points the event's own format (best of five at a Slam, three elsewhere) takes over the points the chosen
   one does - one set at a Slam 3.8x, Classic 4.7-7.2x, a match tiebreak 8x - on the match's share of tiredness; a rally's own is the same.
 - CAL measured again for the returns and the serve (three ladders).
+- The timing ring is back on the serve at Tour (he said "bro rn its impossible to time the serve at all. i meant like maybe a tighter
+  window or something not making it invisible"). Kept: the tighter Perfect (inside a third of the window, 12 ms at Tour) and the toss
+  that varies in height (the ring follows the ball, so it shows the moment).
