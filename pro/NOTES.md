@@ -1940,3 +1940,7 @@ still in the air, both in a stroke's finish, for two or three frames.
 - The timing ring is back on the serve at Tour (he said "bro rn its impossible to time the serve at all. i meant like maybe a tighter
   window or something not making it invisible"). Kept: the tighter Perfect (inside a third of the window, 12 ms at Tour) and the toss
   that varies in height (the ring follows the ball, so it shows the moment).
+- The computer's first serve goes in as often as its man's did (he said "first serve percentages lowk be crazy high for the computer"):
+  calibrated to each man's own first serves in, it was then given the level's steadier hand too (0.53 at Tour) and went in 80-95%;
+  now never steadier than his own (the easier levels still wilder). Against the bot: Djokovic 74% (his 69), Federer 64% (68), Nadal
+  80% (73), Kyrgios 57% (61), Medvedev 55% (58).

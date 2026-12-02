@@ -847,7 +847,10 @@ export class Match {
     }
     if (!sol || !sol.ok) sol = { el: -0.07, az: Math.atan2(stx - p0.x, stz - p0.z), speed, top, side };
     const cal = this.calib[p.i];
-    const kq = (first ? cal.k1 : cal.k2) * lerp(2.4, 1, q) * (st.auto ? this.press(p) : (it.sigma || 1)) * this.diffScale[p.i] * (spec.sig || 1) * (1 - 0.65 * pf) * this.minds[p.i].errK(this.isCpu(p.i));
+    // (the computer's serve goes in as often as its man's did, never more: calibrated to his first serves in, it was then given the
+    // level's steadier hand too, 0.53 at Tour, and went in 80-95% of the time - he said "first serve percentages lowk be crazy high for
+    // the computer"; the easier levels still make it wilder)
+    const kq = (first ? cal.k1 : cal.k2) * lerp(2.4, 1, q) * (st.auto ? this.press(p) : (it.sigma || 1)) * (st.auto ? Math.max(1, this.diffScale[p.i]) : this.diffScale[p.i]) * (spec.sig || 1) * (1 - 0.65 * pf) * this.minds[p.i].errK(this.isCpu(p.i));
     const el = sol.el + rng.g() * SERVE_SIG.el * kq - (dy < -0.12 ? (-dy - 0.12) * 0.12 : 0);
     const az = sol.az + rng.g() * SERVE_SIG.az * kq;
     const v = sol.speed * (1 + rng.g() * SERVE_SIG.v * kq);
