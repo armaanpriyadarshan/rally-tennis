@@ -86,7 +86,7 @@ export class Mind {
     if (live) {
       // running costs breath by how hard he runs (the share of his top speed, squared)
       const v = Math.hypot(p.vx, p.vz), top = Math.max(3, (p.prof.speed || 6)), u = clamp(v / top, 0, 1.2);
-      const d = 0.026 * u * u * dt / this.stam; this.R += d; this.M += 0.028 * d; this.inPt = true;
+      const d = 0.026 * u * u * dt / this.stam; this.R += d; this.M += 0.028 * d * (m.fatK || 1); this.inPt = true;
     } else {
       // between points the rally's tiredness goes, most of it in the first few seconds (each rally of the match still leaves its bit)
       this.R *= Math.exp(-dt / 5.5);
@@ -141,7 +141,7 @@ export class Mind {
     }
     this.patNow = null; this.patStep = 0; this.guess = null; this.nerves = 0; this.P = 0;
     // the match wears on: each game a little, each set more
-    this.M += 0.0006 / this.stam;
+    this.M += 0.0006 / this.stam * (m.fatK || 1);
   }
   noteSet(m) { this.M += 0.022 / this.stam; }
   // ---- the computer: change what is not working ----

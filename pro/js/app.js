@@ -584,7 +584,7 @@ class App {
     // early, and he said "i time it perfectly and its always early and sometimes good")
     const ringT = h.tau != null ? h.tau + TIMING.swing - 0.08 : h.tau;
     if (m.phase === 'live' && ringT != null && ringT < 0.75 && ringT > -0.2) tau = ringT;
-    else if (m.phase === 'toss' && m.score.server === 0 && m.ball.held < 0 && !(m.players[0].stroke && m.players[0].stroke.tc != null)) tau = m.tossIdeal - TIMING.serveSwing - m.t;
+    else if (m.phase === 'toss' && m.score.server === 0 && m.ball.held < 0 && !(m.players[0].stroke && m.players[0].stroke.tc != null) && (this.set.difficulty ?? 1) < 2) tau = m.tossIdeal - TIMING.serveSwing - m.t;   // (no ring on the serve at Tour: the toss is his to read)
     if (tau != null && tau > -0.15) { const r = 15 + Math.max(0, tau) * 120, good = m.phase === 'live' ? (tau < 0.07 && tau > -0.10) : Math.abs(tau) < (m.windowFor ? m.windowFor(0) : 0.03); out.setAttribute('r', r.toFixed(1)); out.setAttribute('opacity', (tau > 0.6 ? (0.75 - tau) / 0.15 : 0.9).toFixed(2)); out.setAttribute('stroke', good ? '#e2f03a' : tau < 0 ? '#ff6a4d' : '#fff'); }
     else out.setAttribute('opacity', 0);
     // power, and the shot it will be

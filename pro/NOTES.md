@@ -1924,3 +1924,16 @@ still in the air, both in a stroke's finish, for two or three frames.
   lists energy left, the computer's reads, wrong-footings and pattern points.
 - The draw's scores: each set's games are lime for the man who won that set (he said "on the scores the yellow should highlight the
   person who won the set instead of just who won the match"); before, the match winner's whole line was lime.
+- Returns of serve clear the net (he said "return of serve is like fucked, it always hits net when playing good players"): the serve's
+  pace alone made every return of a big serve as weak as it gets - its quality held near 0.2 however well timed, forced into a block -
+  and 36-47% of the bot's returns of serves over 195 km/h went into the net. TUNE.retWeak 0.85 -> 0.3, retPen 2.3 -> 1.7, and a return
+  clears the net by at least 0.55 m. Returns of first serves in play 57-66% -> 64-75% (195+ km/h: 47-55% -> 72-79%), into the net
+  28-32% -> 15-27%; both men's.
+- Serving is harder for the person (he said "making it harder to time or aim or something. i hit so many aces"): his toss is higher or
+  lower by up to 16 cm (the moment to hit it about 60 ms either way: watched, not kept in rhythm); at Tour no timing ring on the serve;
+  a Perfect serve is inside a third of the window (12 ms at Tour), goes 0.4 m inside the line, not 0.3, and keeps 35% of the spread,
+  not 10%. The bot (who knows the moment exactly) now aces 5-20% of points and gets 69-74% of first serves in.
+- Energy over a match follows the match's real length (he asked "the energy left should be adjusted according to match length
+  right?"): Match.fatK = the points the event's own format (best of five at a Slam, three elsewhere) takes over the points the chosen
+  one does - one set at a Slam 3.8x, Classic 4.7-7.2x, a match tiebreak 8x - on the match's share of tiredness; a rally's own is the same.
+- CAL measured again for the returns and the serve (three ladders).

@@ -58,10 +58,10 @@ export const TUNE = {
   sigEl: 0.0085, sigAz: 0.0200, sigV: 0.031,      // launch scatter of a neutral rally ball
   mis0: 0.018, misD: 0.070,                       // chance of a mistimed hit: base, and per unit of difficulty
   misLoss: 0.34, misDrop: 0.045,                  // what a mistimed hit costs in pace and launch angle
-  retPen: 2.3,                                    // how much a big serve hurts the return
+  retPen: 1.7,                                    // how much a big serve hurts the return
   runPen: 1.5, stretchPen: 3.2, pacePen: 1.2, powPen: 1.4,
   weakShort: 4.2, weakMid: 0.4,                   // a pressured ball lands this much shorter, and nearer the middle
-  retWeak: 0.85, timPull: 0.5, timEl: 0.10,                                  // how much of the serve's sting carries into a weak return
+  retWeak: 0.3, timPull: 0.5, timEl: 0.10,                                  // how much of the serve's sting carries into a weak return
   burst: 2.3,                                     // m/s gained from a well-timed split step
   lungeShank: 1.2,                                // at full stretch the frame finds the ball as often as the strings
   forced: 0.95,                                   // difficulty above which an error counts as forced
@@ -127,6 +127,11 @@ export class Match {
     this.players = [mkPlayer(0, o.p0 || {}), mkPlayer(1, o.p1 || {})];
     // what goes on in each man's head and legs over the match (mind.js): fatigue for both, and for the computer momentum, nerves,
     // what it has seen of the other man, its tactic and the pattern of each point
+    // (and the match wears on them as fast as the real match would, however short the one played: a set, a Classic match or a match
+    // tiebreak played for a best-of-five final takes as much out of them as the five sets - he said "the energy left should be adjusted
+    // according to match length right?". How many points each takes, roughly: a set of six games about 66, of three about 35.)
+    const pts = f => f.games === 0 ? 18 : (f.bestOf === 1 ? 1 : f.bestOf === 3 ? 2.5 : 3.8) * (f.games * 1.65 + (f.tbAt ? 0.6 : 0)) * 6.3;
+    this.fatK = clamp(pts(o.refBestOf === 5 ? FORMATS.slam5 : o.refBestOf === 3 ? FORMATS.atp3 : this.fmt) / pts(this.fmt), 1, 8);
     this.minds = [new Mind(this, 0), new Mind(this, 1)]; this.players[0].mind = this.minds[0]; this.players[1].mind = this.minds[1];
     this.ball = Object.assign(makeBall(), { live: false, lastHit: -1, bounces: 0, isServe: false, netTouched: false, visible: false, held: -1, lastSpeed: 0 });
     this.t = 0;
@@ -292,7 +297,10 @@ export class Match {
     const p = this.players[i], b = this.ball, h = p.prof.height;
     const contactH = serveContactH(p.prof);
     // the motion starts now; the ball leaves the hand as the toss arm reaches full stretch
-    const y0 = tossHand(p, 1, {}).y, apex = contactH + 0.42 + this.rng.range(-0.04, 0.04);
+    // (a person's toss is never quite the same twice - higher, lower - so the moment to hit it is his to judge by watching the ball,
+    // not by a rhythm: he said of the serve "making it harder to time or aim or something. i hit so many aces"; the computer's stays
+    // as even as its timing is)
+    const y0 = tossHand(p, 1, {}).y, apex = contactH + 0.42 + (this.isCpu(i) ? this.rng.range(-0.04, 0.04) : this.rng.range(-0.16, 0.16));
     const vy = Math.sqrt(2 * 9.81 * (apex - y0)), tUp = vy / 9.81, tDown = Math.sqrt(2 * (apex - contactH) / 9.81);
     this.tossRelease = this.t + TIMING.tossUp; this.tossVy = vy; this.tossY0 = y0;
     b.held = i; b.visible = true;
@@ -821,11 +829,11 @@ export class Match {
     // A Perfect serve (inside half the window) is near-perfect too (he said "the perfect shots should be like almost perfect,
     // especially serves"): to the line it was aimed along - the T or wide - deep in the box, 6% harder, a fifth of the scatter
     // (which otherwise keeps each man's first serves going in as often as his do). A person's only.
-    const swin = this.timingWindow[p.i], pf = !st.auto ? 1 - clamp((Math.abs(tim) - swin * 0.5) / Math.max(0.005, swin * 0.5), 0, 1) : 0;
+    const swin = this.timingWindow[p.i], pf = !st.auto ? 1 - clamp((Math.abs(tim) - swin * 0.35) / Math.max(0.005, swin * 0.35), 0, 1) : 0;   // (a Perfect serve inside a third of the window, not half: 12 ms either way at Tour)
     let stx = it.tx, stz = it.tz;
     if (pf > 0) { const ax = Math.abs(stx), dz = Math.abs(stz), sg = Math.sign(stx) || 1;
-      if (ax > COURT.halfW * 0.55) stx = sg * (ax + (COURT.halfW - 0.3 - ax) * pf);
-      else if (ax < COURT.halfW * 0.35) stx = sg * (ax + (0.3 - ax) * pf);
+      if (ax > COURT.halfW * 0.55) stx = sg * (ax + (COURT.halfW - 0.4 - ax) * pf);
+      else if (ax < COURT.halfW * 0.35) stx = sg * (ax + (0.4 - ax) * pf);
       stz = Math.sign(stz) * (dz + (COURT.svc - 0.5 - dz) * pf); }
     let speed = spec.kmh / 3.6 * lerp(0.80, 1, q) * (1 + 0.06 * pf) * this.minds[p.i].paceK();
     const p0 = { x: b.x, y: clamp(b.y, contactH - 0.3, contactH + 0.15), z: p.z - p.sgn * 0.45 };
@@ -839,7 +847,7 @@ export class Match {
     }
     if (!sol || !sol.ok) sol = { el: -0.07, az: Math.atan2(stx - p0.x, stz - p0.z), speed, top, side };
     const cal = this.calib[p.i];
-    const kq = (first ? cal.k1 : cal.k2) * lerp(2.4, 1, q) * (st.auto ? this.press(p) : (it.sigma || 1)) * this.diffScale[p.i] * (spec.sig || 1) * (1 - 0.9 * pf) * this.minds[p.i].errK(this.isCpu(p.i));
+    const kq = (first ? cal.k1 : cal.k2) * lerp(2.4, 1, q) * (st.auto ? this.press(p) : (it.sigma || 1)) * this.diffScale[p.i] * (spec.sig || 1) * (1 - 0.65 * pf) * this.minds[p.i].errK(this.isCpu(p.i));
     const el = sol.el + rng.g() * SERVE_SIG.el * kq - (dy < -0.12 ? (-dy - 0.12) * 0.12 : 0);
     const az = sol.az + rng.g() * SERVE_SIG.az * kq;
     const v = sol.speed * (1 + rng.g() * SERVE_SIG.v * kq);
@@ -1065,6 +1073,10 @@ export class Match {
       top = kind === 'flat' ? wingRpm * lerp(0.45, 0.6, Qp) : Math.min(4500, wingRpm * lerp(1.0, 1.22, Qp) * (1 + 0.32 * sH) * (loopy ? 1.15 : 1));
       minClear = (loopy ? lerp(1.4, 1.0, Qp) : lerp(1.0, 0.3, Qp) + 0.9 * sH * lerp(1, 0.8, Qp)) * (prof.arcS || 1);
       topMax = kind === 'flat' ? top * 1.25 : Math.max(top, Math.min(5000, top * 1.45)); }   /* (5000 rpm at most: as hard as Nadal ever spun one, he said) */   // (to keep a hard ball in, more spin before less pace)
+    // a return of serve goes over the net with margin, as a returner's does (he said "return of serve is like fucked, it always hits net
+    // when playing good players": the serve's pace alone made every return of a big one as weak as it gets - quality 0.2 however well
+    // timed, forced into a block - and 36-47% of returns of serves over 195 km/h went into the net; retPen 2.3 -> 1.7, retWeak 0.85 -> 0.3)
+    if (b.isServe && kind !== 'lob') minClear = Math.max(minClear, 0.55);
     const p0 = { x: b.x, y: b.y, z: b.z };
     let sol = null;
     if (mode === 'el') {

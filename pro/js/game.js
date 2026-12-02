@@ -83,7 +83,7 @@ export class Game {
     const oF = cfg.demo || cfg.online ? 0 : Math.max(-0.6, Math.min(0.6, cfg.oppForm || 0));
     // (gently: at the full form and round, his errors were down 30% on top of everything else)
     if (oF) { p1.speed *= 1 + 0.025 * oF; p1.react *= 1 - 0.03 * oF; for (const k of ['s1Kmh', 's1Max', 's2Kmh', 'fhKmh', 'bhKmh']) p1[k] *= 1 + 0.015 * oF; }
-    const m = this.match = new Match({ env, format: cfg.format || (T && T.bestOf === 5 ? 'slam5' : 'atp3'), p0, p1, seed: cfg.seed, firstServer: cfg.firstServer == null ? (Math.random() < 0.5 ? 0 : 1) : cfg.firstServer, pace: cfg.pace == null ? 1 : cfg.pace, quick: cfg.quick !== false });
+    const m = this.match = new Match({ env, format: cfg.format || (T && T.bestOf === 5 ? 'slam5' : 'atp3'), refBestOf: T ? T.bestOf : null, p0, p1, seed: cfg.seed, firstServer: cfg.firstServer == null ? (Math.random() < 0.5 ? 0 : 1) : cfg.firstServer, pace: cfg.pace == null ? 1 : cfg.pace, quick: cfg.quick !== false });
     m.bounds = A.bounds;
     if (!cfg.demo && !cfg.online) m.diffScale[1] = D.err * Math.exp(-0.35 * oF);
     this.human = cfg.demo ? null : new Human(this);

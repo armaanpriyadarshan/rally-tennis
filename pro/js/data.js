@@ -287,9 +287,10 @@ export const levelOf = id => { const P = PLAYERS[id]; return P ? LEVEL[P.facts.n
 // again whenever the levels or the way the computer plays change (on 2026-11-24, when they came to be worked out from careers; on
 // 2026-11-25, when the computer's groundstrokes came to be struck as a person's are and it came to put short balls away, sim.js
 // CPU_HIT and ai.js decide, again for the shorter reach against a fast ball, sim.js reachFor,
-// and for the computer's head - fatigue, nerves, the read, its patterns (js/mind.js), with the bot given a person's habits: three ladders of 300 points
+// for the computer's head - fatigue, nerves, the read, its patterns (js/mind.js), with the bot given a person's habits - and for
+// returns that clear the net and a harder serve for the person (2026-12-02): three ladders of 300 points
 // each, seed=5, 11 and 23, averaged; one alone is good to about two points of level either way). /tmp/rally-work/tour/ladder.sh.
-const CAL = { Sampras: 2.9, Federer: 3.6, Sinner: -1.4, Agassi: -1.4, Nadal: 4.2, Alcaraz: 3.8, Djokovic: 0.9, McEnroe: 6, Wawrinka: 0.2, Laver: 6, Zverev: -4.6, Borg: 0.2, Connors: 5.8, Lendl: -2.3, Tsitsipas: -3.9, Thiem: -1.4, Roddick: -4.8, Kyrgios: -6, Monfils: -5.8, Medvedev: -6, "del Potro": -5.6, Ivanisevic: -0.6, Hewitt: 1.4, Edberg: 2.3, Kuerten: -0.3, Becker: 6, Wilander: -1.2 };
+const CAL = { Sampras: 3.4, Federer: 2.2, Sinner: -4.6, Agassi: -1.5, Nadal: 2.7, Alcaraz: 1.2, Djokovic: -1.1, McEnroe: 6, Wawrinka: 0.3, Laver: 6, Zverev: -6, Borg: 0.7, Connors: 6, Lendl: -3.5, Tsitsipas: -4.8, Thiem: -1.3, Roddick: -4.7, Kyrgios: -6, Monfils: -5, Medvedev: -6, "del Potro": -3.6, Ivanisevic: 3, Hewitt: 0.7, Edberg: 6, Kuerten: -0.3, Becker: 6, Wilander: -2.3 };
 export const courtLevelOf = id => levelOf(id) + ((PLAYERS[id] && CAL[PLAYERS[id].facts.name]) || 0);
 // His ratings for the menus, as a football game shows them (he said "attributes n stuff should be visible on a player in the menu like
 // fifa style"): overall is his level; the six from his real numbers, each against the other 27 men (a standard deviation is nine
