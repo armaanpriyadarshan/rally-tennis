@@ -1944,3 +1944,7 @@ still in the air, both in a stroke's finish, for two or three frames.
   calibrated to each man's own first serves in, it was then given the level's steadier hand too (0.53 at Tour) and went in 80-95%;
   now never steadier than his own (the easier levels still wilder). Against the bot: Djokovic 74% (his 69), Federer 64% (68), Nadal
   80% (73), Kyrgios 57% (61), Medvedev 55% (58).
+- The timing ring: after a late hit (or a swing at air that was late) it blooms back out from the middle in red and fades over a third
+  of a second (he said "after a late hit the ring should bloom back out in red"); and its colour is a spectrum by the time to the
+  moment (he said "it might be worth adjusting the color of the ring so its a spectrum"): white while the ball is far off, warming to
+  yellow, the game's lime through the window and brightest on the moment, orange then red as the press gets late (app.js ringColour).
