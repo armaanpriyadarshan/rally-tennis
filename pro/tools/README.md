@@ -1,29 +1,35 @@
 # Tools
 
-Not part of the game; excluded from deploys.
+Not part of the game; excluded from deploys. The Python scripts take their input and output paths as arguments; read the top of each.
 
-- `harness.mjs` — two tour-average computer players, headless: `node harness.mjs points=1500 surface=clay`.
-  Prints rally length, serve and error statistics against Match Charting Project targets.
-- `harness-players.mjs` — the same with real player profiles at real venues.
-- `humanbot.mjs` — a stand-in for a person: plays through the real controller (`js/human.js`) with human
-  reaction time, timing error and aiming error, against each difficulty. `node humanbot.mjs points=400`
-  prints points won, hold and break rates for a casual, a decent and a sharp player on every level.
-- `shot.mjs` — drives headless Chromium over the DevTools protocol: `node shot.mjs <url> out.png [--steps file.mjs]`.
-- `audio_capture.mjs`, `audio_check.py` — record the sound the page really produces while points are played,
-  and measure it against the log of sounds the game asked for (levels over the crowd, echoes, dropouts).
-- `mocap_clips.py` — builds the movement clips (`js/locodata.js`) from CMU motion-capture trials:
-  `python3 -I tools/mocap_clips.py js/locodata.js <dir with NN.asf / NN_TT.amc> [more dirs]`.
-- `classicbot.mjs` — the same idea as `humanbot.mjs` for the classic controls (Space and arrows).
-- `gait_run.py` — measures running straight from CMU motion-capture files (step rate, ground contact, heel lift).
-- `strokes.py` — builds the measured stroke tracks (`js/strokedata.js`) from tracked joint data.
-- `track.py`, `player_motion.py` — each player's own strokes: track a court-level slow-motion clip
-  (`track.py --big`), then build full-body clips from a manifest of single strokes, fusing two cameras where
-  there are two (`js/playermotion.js`, with verification sheets). `racket_ovr.py` solves `RACKET_OVR` key
-  directions so a tracked stroke's racket ends where the footage has it.
-- `gait.py` — measures footwork from the same data (cadence, foot paths, hip rise, lean, the split step);
-  the `GAIT` numbers in `js/figure.js` are read off its tables.
-- `gen_players.py`, `gen_tour.py` — build `js/playerdata.js` and `js/tourdata.js` from the research JSON.
-- `rb_export.py` (Blender), `rb_textures.py` — turn a Rocketbox avatar into `assets/people/*`.
-- `sky_analyze.py` — measures each sky panorama and writes `assets/sky/*`.
+## Playing and measuring the game
+- `classicbot.mjs` — a stand-in for a person on the classic controls (Space and arrows), headless, against the computer:
+  `node tools/classicbot.mjs points=600 diff=2 sig=0.01 late=-0.08 p0=Sinner p1=Djokovic seed=1 bal=1 mind=1`.
+  `sig=0.01 late=-0.08` times like him (nearly every ball Perfect); `bal=1` prints serve, return and point-ending shares;
+  one seed reruns identically. `missbot.mjs` is the same with a breakdown of every miss.
+- `harness.mjs`, `harness-players.mjs` — two computer players headless (tour average, or real profiles at real venues),
+  printed against Match Charting Project targets. `highballs.mjs` — what players do with a high ball.
 
-The Python scripts take their input and output paths as arguments; read the top of each.
+## Driving the page
+- `shot.mjs` — headless Chromium over the DevTools protocol: `node tools/shot.mjs <url> out.png [--steps file.mjs] [--seed N]`.
+  `--seed` seeds the page's Math.random from the start, for runs that must repeat exactly. `ff.mjs` — the same for Firefox.
+- `steps_determinism.mjs` — a fingerprint of a seeded match: proves a change changed nothing it should not.
+- `steps_film.mjs`, `steps_runfilm.mjs`, `steps_manfilm.mjs` — film strokes, runs, or a person's movement in a real match.
+- `steps_frameprof.mjs`, `steps_fpsfree.mjs`, `steps_gpucost.mjs`, `steps_autoscale.mjs` — speed.
+- `steps_bakeportraits.mjs` — bakes every player's menu portrait into `assets/portraits` and `js/portraitfiles.js`.
+- `audio_capture.mjs`, `audio_check.py` — record the sound the page really produces and measure it against what the game asked for.
+
+## Animation audit
+- `steps_audit.mjs` — a whole human-v-computer match audited per player (arms through the trunk, sliding feet, legs through each
+  other); `audit_summary.py`, `audit_cmp.py`, `sgdiff.py` read its logs; `roster_audit.sh` runs it over the roster.
+- `steps_labclips.mjs` — every tracked clip of a player checked in the pose lab; `scan.sh`, `scan_new.sh`, `scan_summary.py` run it.
+
+## Building the game's data
+- `track.py`, `player_motion.py`, `fuse_game.py`, `racket_ovr.py`, `strokes.py` — each player's own strokes from footage
+  (`js/playermotion.js`, `js/playeralts.js`, `js/strokedata.js`).
+- `mocap_clips.py`, `gait.py`, `gait_run.py`, `walk_find.py`, `walk_footage.py`, `walk_into_loco.py` — movement clips
+  (`js/locodata.js`) and the footwork numbers.
+- `gen_players.py`, `add_players.py`, `gen_tour.py`, `event_wl.py` — `js/playerdata.js`, `js/tourdata.js`, `js/eventrecords.js`.
+- `body_shapes.py`, `body_measured.py`, `face_bake.py`, `face_shape.py`, `unneck.py` — bodies and faces.
+- `rb_export.py` (Blender), `rb_textures.py`, `rb_head.py` — Rocketbox avatars into `assets/people`.
+- `sky_analyze.py`, `surface_textures.py` — skies and court surfaces.

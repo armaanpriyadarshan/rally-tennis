@@ -1,5 +1,5 @@
 // Minimal Chrome DevTools driver: load a page in headless Chromium, optionally run steps, save a screenshot.
-// usage: node shot.mjs <url> <out.png> [--w 1600] [--h 900] [--wait 800] [--steps file.mjs] [--eval "js"] [--info]
+// usage: node shot.mjs <url> <out.png> [--w 1600] [--h 900] [--wait 800] [--steps file.mjs] [--eval "js"] [--info] [--seed N]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 const argv = process.argv.slice(2), url = argv[0], out = argv[1] && !argv[1].startsWith('--') ? argv[1] : null;
@@ -25,6 +25,7 @@ const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.se
 const ev = async (expr, awaitP = true) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: awaitP, returnByValue: true }); if (r.result && r.result.exceptionDetails) return 'ERR ' + JSON.stringify(r.result.exceptionDetails.exception && r.result.exceptionDetails.exception.description); return r.result && r.result.result ? r.result.result.value : undefined; };
 await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+if (opt('seed')) await send('Page.addScriptToEvaluateOnNewDocument', { source: `{ let rs = ${+opt('seed')}; Math.random = () => (rs = (rs * 48271) % 2147483647) / 2147483647; }` });   // --seed N: the page's Math.random seeded from the start, for runs that must repeat exactly
 await send('Page.navigate', { url });
 for (let i = 0; i < 150; i++) { if (await ev('window.__ready === true')) break; await sleep(100); }
 await sleep(+(opt('wait') || 600));
