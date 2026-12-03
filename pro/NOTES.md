@@ -2032,3 +2032,10 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   red well late), and the word is that colour. The serve is named as a stroke is (Perfect, Good, Early, Late, Mistimed, with how many ms
   outside Perfect): it said only Perfect or Mistimed, and a serve just past the window said nothing. The serve's hit event carries
   its timing (also into the play log).
+- The ring, then (same day, his corrections): "the same way the ring shrinks toward perfect it should shrink out again for late and
+  become more red" - past the moment the ring grows back out at the rate it closed in, reddening, and fades by 0.32 s late; "the color
+  of the text should match the color of the ring when you hit it. make sure the spectrum is clearly distinct" - one spectrum for both
+  (app.js ringColour with zones: Perfect solid green rgb(40,222,80), Good's edges plain yellow, white well early, red well late; the
+  serve's Perfect a third of its window), the word the ring's colour at the press; "i kinda like the pulsing for everything the perfect
+  should just have like a special one" - every hit pulses in its colour, and Perfect adds its own (#ringPf: the inner circle fills
+  green, a thick green ring follows the pulse out, half a second).
