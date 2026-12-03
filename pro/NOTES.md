@@ -1965,7 +1965,11 @@ still in the air, both in a stroke's finish, for two or three frames.
   ~200 km/h and ace 14-29% of service points (tour: 63% in, aces 9%) - his side, left as it is.
   An average player (the old stand-in, sig=0.05) wins 30% at Tour (was 37%), 63% at Challenger (was 66%).
 
-## 2026-12-02: footwork from real footage, by motion matching (on trial: `?mm=1`)
+## 2026-12-02: footwork from real footage, by motion matching (tried, rejected and removed 2026-12-03)
+
+On 2026-12-03, shown old and new side by side in the TV view, he said: "these animations are absolutely terrible bro get rid
+of them". Removed: js/footwork.js, js/footdata.js, the figure.js hook, the dev.html `?fw=` lab and its tools (all in commit
+c9ecff5 if ever wanted again). The game is as it was at 6b5abc4. What was tried, so it isn't tried blind again:
 
 He said "its just the footwork animations are still absolutely terrible in every gamemode" and chose to rebuild it from real
 footage; one shared library for every player, judged in the broadcast view ("if behind looks good the rest of them look good").
