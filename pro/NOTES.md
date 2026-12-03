@@ -2049,3 +2049,8 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   by the next event. Each event's week of the year is now in season.js (WEEK, from the ATP calendar). And an injury keeps him out three
   weeks at least, half as long again as the tour's medians (an illness about a week); a late withdrawal is an illness six times in ten.
   Six simulated seasons: injuries keep a man out a median 2 events (p90 6), illnesses 1.
+- Serving feet (he said "on serves sometimes players look like both feet are off the ground after the ball toss"): the tracked serve's
+  back foot, brought up toward the front one, rode 10-14 cm over the court for 0.7 s - a hair over what counts as down, so it was never
+  held - and the front foot stepped under it. Until he drives up into the ball (0.12 s before contact) both feet now count as down, and a
+  foot up on its toes is a tiptoe, the heel 0.05 of his height up (figure.js). Measured over serves: the back foot's step 0.15 s, then on
+  its toes on the court; both off only in the jump into the ball.

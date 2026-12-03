@@ -1232,7 +1232,7 @@ export class Figure {
         // (at a walk or a shuffle a foot a few centimetres up in the clip is a foot set down, not a step: counted as in the air it
         // hovered there, and with the other foot stepping, both were off the court together)
         slowK = (1 - sm((speed - 1.2) / 1.0)) * (1 - this.loco.w.up) * (strolling ? 0 : 1),   /* (not at a shuffle's pace: its steps are that low, and held down as planted the trailing foot was towed after him) */   /* (not walking upright between points: there the walk's own swing foot dips that low, and held down it was dragged into a lunge at every step) */
-        down = (hgt < ((Lk.on ? 0.042 : 0.03) + 0.045 * slowK) * H || toeDown) && air < 0.005, engage = speed < 2.5 || Lk.on || tgV < 1.8 + 0.25 * speed,   /* (running, a foot is held only once the run's own foot has stopped going over the court: held as soon as it came down low, a sprint's foot still sweeping in to touch down was pinned thirty to fifty centimetres short and the legs trailed after him) */ stepD = plW > 0.001 && this.pl.force[i] ? 0.06 * H : Math.abs(this.roomX) > 0.05 && Math.sign(this.roomX) === (i === 0 ? -1 : 1) ? 0.09 * H : (0.19 + 0.09 * clamp(speed - 2, 0, 4)) * H;
+        down = (hgt < ((Lk.on ? 0.042 : 0.03) + 0.045 * slowK) * H || toeDown || (srvSt && (st.tc == null || t < st.tc - 0.12))) && air < 0.005   /* (serving, both feet are on the court until he drives up into the ball: the tracked serve's back foot, brought up toward the front one, rode 10-14 cm over the court for 0.7 s, a hair over what counts as down, so it was never held - he said "on serves sometimes players look like both feet are off the ground after the ball toss") */, engage = speed < 2.5 || Lk.on || tgV < 1.8 + 0.25 * speed,   /* (running, a foot is held only once the run's own foot has stopped going over the court: held as soon as it came down low, a sprint's foot still sweeping in to touch down was pinned thirty to fifty centimetres short and the legs trailed after him) */ stepD = plW > 0.001 && this.pl.force[i] ? 0.06 * H : Math.abs(this.roomX) > 0.05 && Math.sign(this.roomX) === (i === 0 ? -1 : 1) ? 0.09 * H : (0.19 + 0.09 * clamp(speed - 2, 0, 4)) * H;
         if (Lk.step) {
           // (a step that goes further is lifted higher and takes a little longer: a foot carried a few centimetres off the
           // court across half a metre read as a foot sliding along it)
@@ -1275,6 +1275,9 @@ export class Figure {
           // court, below.)
           Lk.toe = !(hgt < ((0.042 + 0.045 * slowK) * H));
           if (!Lk.toe) { const hh = (this.heel[i] || 0) * H, ex = ankle.y - D.ankle - hh; if (ex > 0) ankle.y = D.ankle + hh + ex * 0.25; }
+          // (and serving, before he drives up, a foot up on its toes is a tiptoe, the heel a hand's breadth up: held where the tracked serve's
+          // back foot was, 0.26-0.32 m, the foot stood on its point like a dancer's and looked off the court)
+          else if (srvSt && (st.tc == null || t < st.tc - 0.12)) { const mx = D.ankle + 0.05 * H; if (ankle.y > mx) ankle.y = mx; }
         } else {
           // (the gap is closed from rest, critically damped: a foot leaving the ground does not jerk off its mark; and a foot that
           // has been left far behind by a running body is picked up and carried forward as a step, in an arc, not drawn along
