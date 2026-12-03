@@ -2039,3 +2039,8 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   serve's Perfect a third of its window), the word the ring's colour at the press; "i kinda like the pulsing for everything the perfect
   should just have like a special one" - every hit pulses in its colour, and Perfect adds its own (#ringPf: the inner circle fills
   green, a thick green ring follows the pulse out, half a second).
+- The backhand set-up (he said "fix the backhand shit first"): running left into a backhand and getting there early, he stood waiting
+  while the stroke's tracked step went on - Sinner's left foot out to 0.7 m from the hips, the feet 1.05-1.2 m apart and the hips down
+  for half a second: the step of a man whose body was going over it, played on a body standing still. Now under a stroke the feet are
+  no wider than half his height while he is not going anywhere (figure.js sepO, from 0.6 m/s, all of it standing); on the run the
+  stance is the stroke's own. Filmed (TV angle and from the front), four backhand set-ups: widest 0.96 m, hips 0.80-0.91 m.

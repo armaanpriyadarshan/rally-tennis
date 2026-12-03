@@ -1135,7 +1135,14 @@ export class Figure {
     { const tg = [0, 1].map(i => { const ja = LEG_J[i][2]; return _sfT[i].set(px, 0, pz).addScaledVector(right, LP[ja * 3] * r * (1 + 0.15 * clipW) + widen[i]).addScaledVector(fwd, LP[ja * 3 + 2] * r); });
       const lowK = (1 - sm(((LP[LEG_J[0][2] * 3 + 1] - ANKLE_H) * r - 0.06 * H) / (0.05 * H))) * (1 - sm(((LP[LEG_J[1][2] * 3 + 1] - ANKLE_H) * r - 0.06 * H) / (0.05 * H))) * (1 - sm((speed - 2.2) / 1.4));
       const dx = tg[1].x - tg[0].x, dz = tg[1].z - tg[0].z, d = Math.hypot(dx, dz), mnS = 0.17 * H;
-      if (lowK > 0.001 && d < mnS) { let ux = dx, uz = dz; if (d < 0.02 * H) { ux = right.x; uz = right.z; } const ul = Math.hypot(ux, uz) || 1, k = (mnS - d) * 0.5 * lowK; sepO[0].set(-ux / ul * k, 0, -uz / ul * k); sepO[1].set(ux / ul * k, 0, uz / ul * k); } }
+      if (lowK > 0.001 && d < mnS) { let ux = dx, uz = dz; if (d < 0.02 * H) { ux = right.x; uz = right.z; } const ul = Math.hypot(ux, uz) || 1, k = (mnS - d) * 0.5 * lowK; sepO[0].set(-ux / ul * k, 0, -uz / ul * k); sepO[1].set(ux / ul * k, 0, uz / ul * k); }
+      // (and under a stroke, no wider than half his height while he is not going anywhere: a stroke's tracked step was taken by a man
+      // moving into the ball, his body going over the foot; played on a body that had got there early and stood waiting, the step only
+      // spread the legs, a backhand's left foot out to 0.7 m from the hips and the feet 1.05-1.2 m apart for half a second - he said
+      // "when the player starts to settle for a shot ... the legs look really weirdly stretched", "fix the backhand shit". On the run,
+      // reaching for a ball, the stance is the stroke's own.)
+      { const slowW = clipW * (1 - sm((speed - 0.6) / 1.4)), mxS = 0.5 * H;
+        if (slowW > 0.001 && d > mxS) { const k = (d - mxS) * 0.5 * slowW; sepO[0].x += dx / d * k; sepO[0].z += dz / d * k; sepO[1].x -= dx / d * k; sepO[1].z -= dz / d * k; } } }
     // (running, the feet come forward under him: the run's motion capture is a jogger's, the hips 0.2 m ahead of the middle of the feet on
     // average through the stride, a long stride kicking back, and with the trunk leant into the run the feet read as trailing behind the
     // body; a tennis player's steps stay under him. Up to 0.1 m forward along the gait's own direction, from 1.5 to 4 m/s, none under a
