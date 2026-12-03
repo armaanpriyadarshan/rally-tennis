@@ -33,7 +33,7 @@ const _held = new THREE.Vector3();          // the bounced ball's place: its own
 export class Game {
   constructor(gfx, o = {}) {
     this.gfx = gfx; this.input = o.input || null; this.ui = o.ui || null; this.audio = o.audio || null;
-    this.opts = { assist: 1, aimSens: 1, markers: true, ...(o.opts || {}) };
+    this.opts = { assist: 1, ...(o.opts || {}) };
     this.match = null; this.fig = []; this.fx = null; this.arena = null;
     this.camMode = 'fp'; this.cam = { yaw: 0, pitch: -0.08, ballW: 0, pos: new THREE.Vector3(0, 1.7, 13), kick: 0, fov: 66, roll: 0 };
     this.acc = 0; this.timeScale = 1; this.paused = false; this.time = 0;
@@ -454,14 +454,14 @@ export class Game {
     const m = this.match, fx = this.fx, h = this.human;
     {
       // the first game's controls aim with the arrows: no marker to steer, only where his ball will land
-      const b0 = this.match.ball, inc0 = this.match.incoming, show0 = h && this.opts.markers && this.match.phase === 'live' && b0.live && b0.lastHit === 1 && inc0 && inc0.land && !inc0.bounced && b0.bounces === 0;
+      const b0 = this.match.ball, inc0 = this.match.incoming, show0 = h && this.match.phase === 'live' && b0.live && b0.lastHit === 1 && inc0 && inc0.land && !inc0.bounced && b0.bounces === 0;
       // where his own ball will land too, as it flies; and where he is aiming: the marker moves as he holds an arrow, and stays where he
       // aimed while the ball is in the air, so aim and landing can be compared (an early or late swing pulls the ball off it)
-      const mine0 = h && this.opts.markers && this.match.phase === 'live' && b0.live && b0.lastHit === 0 && inc0 && inc0.land && !inc0.bounced && b0.bounces === 0;
+      const mine0 = h && this.match.phase === 'live' && b0.live && b0.lastHit === 0 && inc0 && inc0.land && !inc0.bounced && b0.bounces === 0;
       fx.showLanding(show0 ? inc0.land : null, show0 ? 1 : 0);
       // one lime circle for his own shot, on the court: where he is aiming while the ball comes to him (amber within 0.6 m of a line), and
       // once he has hit it, where it will land
-      const s0 = this.match.players[0].sgn, ap = h && this.opts.markers ? h.aimPreview : null;
+      const s0 = this.match.players[0].sgn, ap = h ? h.aimPreview : null;
       if (ap) { const risky = Math.abs(ap.X) > COURT.halfW - 0.6 || Math.abs(ap.D) > COURT.halfLen - 0.6; fx.showMine(ap.X * s0, ap.D * s0, 0.9, risky ? '#ffb36b' : '#d4ff3a'); }
       else if (mine0) fx.showMine(inc0.land.x, inc0.land.z, 0.9, '#d4ff3a');
       else fx.showMine(null);
@@ -842,7 +842,7 @@ export class Game {
           if (this.cfg.cuts && (e.why === 'ace' || e.why === 'winner') && (e.why === 'ace' ? Math.random() < 0.5 : e.rally >= 3 || e.val >= 1 || Math.random() < 0.5)) this.pendingReplay = e;
           // a great winner is shown again (not online, where the two ends would fall out of step, and not on the last point:
           // the result comes up then); not two in a row unless the second is even better
-          else if (this.human && !this.net && !m.score.over && this.opts.replays !== 'off') {
+          else if (this.human && !this.net && !m.score.over) {
             const sc = this.highlight(e), recent = this.lastReplayPt != null && m.history.length - this.lastReplayPt <= 3;
             if (sc >= (recent ? 3.2 : 2.2)) this.pendingReplay = e;
           }

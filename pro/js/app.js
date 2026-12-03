@@ -4,7 +4,7 @@ import { Gfx, QUALITY } from './render.js';
 import { Game } from './game.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
-import { PLAYERS, TOURNAMENTS, DIFFICULTY, playerByName, lookAt, eventEdge, SURFACE_PLAY, kitEvent, eventSeeding, pickField, ratingsOf } from './data.js';
+import { PLAYERS, TOURNAMENTS, DIFFICULTY, playerByName, lookAt, eventEdge, kitEvent, eventSeeding, pickField, ratingsOf } from './data.js';
 import { loadPerson } from './people.js';
 import { renderPortraits } from './portraits.js';
 import { PORTRAIT_FILES } from './portraitfiles.js';
@@ -31,7 +31,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const LOCAL = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
 
 const SAVE = 'rallypro.settings.v1';
-const DEFAULTS = { controls: 'classic', assist: 1, aimSens: 1, fov: 68, quality: 2, volume: 0.8, voice: true, markers: true, replays: 'best', cam: 'tv', difficulty: 1, format: 'atp3', player: null, tips: 0 };
+const DEFAULTS = { assist: 1, fov: 68, quality: 2, volume: 0.8, voice: true, cam: 'tv', difficulty: 1, format: 'atp3', player: null, tips: 0 };
 
 // The timing ring's colour, a spectrum by how long until the moment to let go (he said "it might be worth adjusting the color of the
 // ring so its a spectrum", then "white to yellow to green to yellow to red ... make sure the spectrum is clearly distinct"): white while
@@ -59,9 +59,7 @@ class App {
     // held the old default, is moved to it once; V still changes it)
     if (!saved.camTv) { this.set.cam = 'tv'; this.set.camTv = 1; try { localStorage.setItem(SAVE, JSON.stringify(this.set)); } catch (e) {} }
     if ((saved.rev || 0) < 3) this.set.player = null;        // the tour is twelve players now: old picks no longer point at the same man
-    if ((saved.rev || 0) < 4) { this.set.controls = 'classic'; this.set.cam = 'chase'; }     // the first game's controls, seen from behind the player
-    // (no longer choices - he said "get rid of mouse controls and the option", "aim ring shouldnt be toggleable", "same with great winners")
-    this.set.controls = 'classic'; this.set.markers = true; this.set.replays = 'best';
+    if ((saved.rev || 0) < 4) this.set.cam = 'chase';     // seen from behind the player
     if ((saved.rev || 0) < 5) { this.set.cam = 'fp'; this.set.assist = 1; }                  // first person, with Assist footwork (2026-11-11)
     this.set.rev = 5;
     // (no Auto footwork, only Assist and Manual - he said "get rid of full auto mode btw should just be assist and manual": a saved Auto is Assist)

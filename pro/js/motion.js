@@ -611,7 +611,7 @@ export class Loco {
     // along the line to serve, the filmed stride played at its own length took most of a second a step, a slow-motion walk)
     if (uS > 0.001) kS *= 1 + (Math.max(0.6, Math.min(1, Math.sqrt(speed / SR.speed))) - 1) * uS;
     const strideM = (w.f * strideF * kS + w.b * CL.back.stride + (w.r + w.l) * CL.shuffleR.stride) / sum, rateF = speed / Math.max(0.3, strideM);
-    this.dbgRate = { speed: +speed.toFixed(3), strideF: +strideF.toFixed(3), kS: +kS.toFixed(3), strideM: +strideM.toFixed(3), rateF: +rateF.toFixed(3), walkScale: walkScale ? +walkScale.toFixed(3) : null };
+    
     { const rMin = 1.6 * c01((speed - 0.3) / 0.5) * (1 - upF) + 0.6 * c01((speed - 0.1) / 0.3) * upF, rate = Math.min(3.3, Math.max(rateF, rMin)); this.lastRate = rate; this.lastFa = fa; this.phF = (this.phF + dt * rate * (this.rateMul || 1)) % 1; this.phS = this.phF; }/* (rateMul: the figure times the last steps into a shot, below) */
     const P = this.P, A = this.A, B = this.B;
     // standing: low and ready in a point, upright between points

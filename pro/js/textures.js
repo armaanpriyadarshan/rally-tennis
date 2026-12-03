@@ -8,10 +8,8 @@ export function rng32(seed) {
   return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 export function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-export const hex = c => new THREE.Color(c);
 export function rgb(c) { const k = new THREE.Color(c); return [Math.round(k.r * 255), Math.round(k.g * 255), Math.round(k.b * 255)]; }
 // colour maths in sRGB bytes, which is what a canvas wants
-export function mix(a, b, t) { const A = srgb(a), B = srgb(b); return `rgb(${Math.round(A[0] + (B[0] - A[0]) * t)},${Math.round(A[1] + (B[1] - A[1]) * t)},${Math.round(A[2] + (B[2] - A[2]) * t)})`; }
 export function srgb(c) { const k = new THREE.Color(c); const h = k.getHex(THREE.SRGBColorSpace); return [(h >> 16) & 255, (h >> 8) & 255, h & 255]; }
 export function shade(c, f) { const A = srgb(c); return `rgb(${Math.round(Math.min(255, A[0] * f))},${Math.round(Math.min(255, A[1] * f))},${Math.round(Math.min(255, A[2] * f))})`; }
 

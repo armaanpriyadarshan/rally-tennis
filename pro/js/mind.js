@@ -14,7 +14,7 @@
 //   pattern   the computer builds points as its man did: serve and the first ball to the open court, the inside-out forehand,
 //             the backhand crosscourt until a short ball, and so on
 // Every factor leaves a line in `log` for the HUD (app.js insights) and counts in `stat` for the stats panel.
-import { clamp, lerp } from './physics.js';
+import { clamp } from './physics.js';
 
 // How long each man lasted (his recovery between points and how he held up in long matches), and how much he read the game - how
 // early and how far he leant toward where he expected the ball (both 0..1-ish; estimates from his reputation and his record in long

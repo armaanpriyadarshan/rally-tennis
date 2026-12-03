@@ -945,7 +945,7 @@ export class Figure {
     this.wasSrvWait = serverWait;
     if (!serverWait && !srvSt) this.addrW = 0;
     if (this.dbgOn) { if (sw - (this.swPrevD || 0) > 0.35 && dt > 0) (this.popLog || (this.popLog = [])).push({ t: +t.toFixed(3), from: +(this.swPrevD || 0).toFixed(2), to: +sw.toFixed(2), same: st === this.popSt, isP: st === p.stroke, isLast: st === p.lastStroke, isPrev: st === this.prevSt, kind: st && st.kind, wing: st && st.wing, t0: st && st.t0 != null ? +(t - st.t0).toFixed(3) : null, tc: st && st.tc != null ? +(t - st.tc).toFixed(3) : null, u: +u.toFixed(3), cancelK: +cancelK.toFixed(2), deferIn: +deferIn.toFixed(3), xin: this.xin, ph: m.phase, auto: st && st.auto, done: st && st.done, prev: this.popInfo, dtNow: +dt.toFixed(4), tPrev: this.popT }); this.swPrevD = sw; this.popSt = st; this.popT = +t.toFixed(3); this.popInfo = st ? { kind: st.kind, wing: st.wing, tc: st.tc != null ? +(t - st.tc).toFixed(3) : null, isP: st === p.stroke, isLast: st === p.lastStroke, sw: +sw.toFixed(2), ph: m.phase } : { none: true, ph: m.phase, pS: !!p.stroke, pSdone: p.stroke ? p.stroke.done : null, pStc: p.stroke && p.stroke.tc != null ? +(t - p.stroke.tc).toFixed(3) : null, pSkind: p.stroke ? p.stroke.kind : null }; }
-    this.clipW = clipW; this.swNow = sw; if (this.dbgOn) { this.dbgClipS = OC && clipW > 0.001 ? Float32Array.from(sampleAt(OC, cu, this._dbgS || (this._dbgS = new Float32Array(N3)))) : null; this.dbgClipW = clipW; this.dbgClipWA = clipWA; } if (this.dbgOn) this.ocDbg = OC ? { id: OC.id, span: OC.span.map(x => +x.toFixed(2)), cu: +cu.toFixed(2), n: OC.n, pick: st && st.clipPick ? st.clipPick.i + ':' + st.clipPick.sit : '-' } : null;                         // (swNow: read by the transition checks in /tmp tools)
+    this.clipW = clipW; this.swNow = sw;                           // (swNow: read by the transition checks in /tmp tools)
     // the arms: the clip's, except inside a partial clip's contact window
     let armW = clipWA; if (OC && OC.armZone && armW > 0) { const z = OC.armZone, zk = 1 - sm5((cu - (z[0] - 0.14)) / 0.14) * (1 - sm5((cu - z[1]) / 0.14));   /* (the arms go over to the keys and back over a seventh of a second each way, not an eighth of one: a snap at the speed of the swing) */
         // (and over a fifth of a second of real time at least: a serve's clock runs up to half as fast again after the toss to
@@ -967,7 +967,7 @@ export class Figure {
     // stroke's planted stance while he still had a metre or two to go, the stance's back foot held where it was, the hips sinking into
     // the clip's crouch and the body sliding on - he said "when the player starts to settle for a shot thats a bit far away the legs look
     // really weirdly stretched and behind them")
-    const legRun = this.legRunNow = clipW > 0.001 ? (this.abOld ? (lerp(0.85, 1, sm((speed - 2.4) / 1.2))) * sm((speed - (isSrvK ? 0.5 : 1.3)) / (isSrvK ? 1.0 : 1.7)) : (lerp(0.9, 1, sm((speed - 2.4) / 1.2))) * (isSrvK ? sm((speed - 0.5) / 1.0) : sm((speed - 0.7) / 1.1))) * go * srvLand : 0;   /* (abOld: the rule before, for a side-by-side film) */
+    const legRun = this.legRunNow = clipW > 0.001 ? (lerp(0.9, 1, sm((speed - 2.4) / 1.2))) * (isSrvK ? sm((speed - 0.5) / 1.0) : sm((speed - 0.7) / 1.1)) * go * srvLand : 0;
     if (legRun > 0.001) { const LL = this._locoLegs || (this._locoLegs = new Float32Array(18)); let q = 0; for (const j of LEG_RUN_J) for (let c = 0; c < 3; c++) LL[q++] = LP[j * 3 + c]; }
     if (clipW > 0.001) {
       // (the upper body mixed at a common heading: the two poses' shoulder lines are turned about the hips to the heading part
@@ -1033,7 +1033,7 @@ export class Figure {
     // hips: at the clip's height, or where the stroke wants them (low to load, rising through the ball)
     const strokeK = Math.max(sw * (1 - 0.55 * go), (pose.set || 0) * (1 - go)) * (1 - clipW), clipY = (hmy - ANKLE_H) * r + D.ankle;
     let wantY = lerp(clipY, D.hipY - (pose.crouch || 0) * H, strokeK) - hopLand * H - ((brakeK * 0.08 + driveK * 0.05) * ((1 - clipW)) + (sliding ? 0.07 : 0)) * H; /* (not under a tracked stroke: the clip has its own load and drive, and braking into the ball the hips were let down 15 cm through contact, where the real man drives up 20 cm through it) */
-    if (this.dbgOn) this.hipDbg = { clipY: +clipY.toFixed(3), hmy: +hmy.toFixed(3), r: +r.toFixed(3), legC: +legC.toFixed(3), strokeK: +strokeK.toFixed(2), crouch: +(pose.crouch || 0).toFixed(3), base: +wantY.toFixed(3), metW: +(this.metW || 0).toFixed(2), metCpY: this.metCpY != null ? +this.metCpY.toFixed(2) : null, hipY: +D.hipY.toFixed(3), clipW: +clipW.toFixed(2) };
+    
     // a low ball is played from the legs, not by dropping the racket: through the swing the hips go down with
     // the height of the contact (knees bent, back still upright), as far as about a third of a metre
     // (how much lower than his own swing meets it, from last frame's measure of that: the legs take nearly half of it, to
@@ -1264,10 +1264,10 @@ export class Figure {
           // short of the last tenth before contact, where the back foot is the stance's: held until it was as far from the stroke's own
           // place for it as a running stride, it trailed 0.7-0.8 m behind the hips as they sank into the stroke - he said "when the player
           // starts to settle for a shot thats a bit far away the legs look really weirdly stretched and behind them")
-          const setupRun = !this.abOld && speed > 1.2 && !!st && st.kind !== 'serve' && !st.done && (st.tc == null || t < st.tc - 0.1);
+          const setupRun = speed > 1.2 && !!st && st.kind !== 'serve' && !st.done && (st.tc == null || t < st.tc - 0.1);
           const behind = setupRun ? -((Lk.x - px) * p.vx + (Lk.z - pz) * p.vz) / speed : 0;
-          if (this.dbgOn) (this.dbgLk || (this.dbgLk = {}))[i] = { e: +e.toFixed(2), stepD: +stepD.toFixed(2), bh: +behind.toFixed(2), su: setupRun ? 1 : 0, od: othDown ? 1 : 0, os: oth.step ? 1 : 0 };
-          if (!slideLead && (e > stepD || (crossed && e > 0.025 * H) || behind > 0.3 * H) && !oth.step && (othDown || e > stepD * 1.6 || (plW > 0.001 && this.pl.force[i]))) { Lk.step = { t: 0, x: Lk.x, z: Lk.z }; Lk.on = false; this.forcedSteps = (this.forcedSteps || 0) + 1; if (e > stepD) this.forcedE = (this.forcedE || 0) + 1; else this.forcedX = (this.forcedX || 0) + 1; if (this.dbgSteps) this.dbgSteps.push({ t: +t.toFixed(2), i, e: +e.toFixed(2), stepD: +stepD.toFixed(2), sp: +speed.toFixed(2), ph: m.phase, sk: +strokeK.toFixed(2), st: st ? st.kind : '-', yaw: +this.yaw.toFixed(2), dx: +(ankle.x - Lk.x).toFixed(2), dz: +(ankle.z - Lk.z).toFixed(2), px: +(p.x - (this.lastStepPx ?? p.x)).toFixed(2), pz: +(p.z - (this.lastStepPz ?? p.z)).toFixed(2), hop: this.hopT != null, u: st && st.tc != null ? +(t - st.tc).toFixed(2) : null, cw: +clipW.toFixed(2), sw: +sw.toFixed(2), go: +go.toFixed(2), lr: +(this.legRunNow || 0).toFixed(2), srv: m.score.server === p.i, phT: +(m.phaseT || 0).toFixed(2), sk: +strokeK.toFixed(2), clipF: +((LP[LEG_J[i][2] * 3] * right.x + 0) ).toFixed(2) }); this.lastStepPx = p.x; this.lastStepPz = p.z; }
+          
+          if (!slideLead && (e > stepD || (crossed && e > 0.025 * H) || behind > 0.3 * H) && !oth.step && (othDown || e > stepD * 1.6 || (plW > 0.001 && this.pl.force[i]))) { Lk.step = { t: 0, x: Lk.x, z: Lk.z }; Lk.on = false;  this.lastStepPx = p.x; this.lastStepPz = p.z; }
           ankle.x = Lk.x; ankle.z = Lk.z;
           // (and on it: a foot counted down is held at its place on the court, but its height was left to the clip, which counts
           // anything up to four centimetres as down; held there it hovered, and at a backpedal or pulling up both feet were seen
@@ -1285,7 +1285,7 @@ export class Figure {
           // (and the step begins where the foot is, this frame too: left at the stride's place for the frame it was let go of, a
           // third of a metre on, the foot flashed forward and back before the step set off, plain to see in a slow-motion replay)
           if (Lk.on && Math.hypot(Lk.x - ankle.x, Lk.z - ankle.z) > 0.1 * H && !this.lockF[1 - i].step) {
-            Lk.step = { t: 0, x: Lk.x, z: Lk.z }; Lk.on = false; this.liftSteps = (this.liftSteps || 0) + 1; ankle.x = Lk.x; ankle.z = Lk.z;
+            Lk.step = { t: 0, x: Lk.x, z: Lk.z }; Lk.on = false; ankle.x = Lk.x; ankle.z = Lk.z;
           }
           else if (Lk.on) { Lk.ox0 = Lk.x - ankle.x; Lk.oz0 = Lk.z - ankle.z; Lk.oT = 0; Lk.on = false; }
           if (Lk.ox0 || Lk.oz0) { Lk.oT += dt; const q = Lk.oT / 0.045, f = (1 + q) * Math.exp(-q); Lk.ox = Lk.ox0 * f; Lk.oz = Lk.oz0 * f;
@@ -2819,7 +2819,7 @@ export class Figure {
         if (al > 1e-3) { ax.multiplyScalar(1 / al); const rel = _lsG.copy(kn).sub(hip), rot = th => _lsH.copy(rel).applyAxisAngle(ax, th).add(hip);
           if (legD(kn) < mn) { let best = 0, bd = legD(kn); for (const th of ([0.15, -0.15, 0.3, -0.3, 0.45, -0.45, 0.6, -0.6, 0.75, -0.75, 0.9, -0.9])) {   /* (as far as ninety degrees out, at up to nine degrees a frame: at sixty and six, a stroke's finish with both feet off the court still brought the shins together) */ const dd = legD(rot(th)); if (dd >= mn) { best = th; bd = dd; break; } if (dd > bd + 0.005) { bd = dd; best = th; } } want = best; }
           const LS = this.legSepA || (this.legSepA = [0, 0]), cur = LS[i], mxS = 0.16 * Math.max(dt * 60, 0.5); LS[i] = cur + clamp(want - cur, -mxS, mxS);
-          if (Math.abs(LS[i]) > 1e-4) kn.copy(rot(LS[i])); if (this.dbgOn) this.dbgLegSep = LS.map(x => +x.toFixed(2)); } }
+          if (Math.abs(LS[i]) > 1e-4) kn.copy(rot(LS[i]));  } }
       else if (this.legSepA && this.legSepA[i]) { const LS = this.legSepA, mxS = 0.1 * Math.max(dt * 60, 0.5); LS[i] -= clamp(LS[i], -mxS, mxS); const ax = _lsF.copy(ankle).sub(hip), al = ax.length(); if (al > 1e-3 && Math.abs(LS[i]) > 1e-4) { ax.multiplyScalar(1 / al); kn.copy(_lsG.copy(kn).sub(hip).applyAxisAngle(ax, LS[i]).add(hip)); } }
       const Fs = person.setLimb(S, 'leg', kn, ankle, qPel, hip, _qa, _qb);
       // the foot: along the clip's ankle-to-ball line, flat once it is down
@@ -3041,7 +3041,7 @@ export class Figure {
         // the least turn that clears it, trying first the way it is already turned
         // (only a turn that does clear it: where none does, the hand pinned across the chest, the least bad one changed from frame
         // to frame and the elbow was thrown from side to side)
-        let want = 0; if (this.dbgOn) { const pa = []; for (let k = -12; k <= 12; k += 2) pa.push(+pen(k * 0.17).toFixed(3)); (this.dbgEc || (this.dbgEc = []))[i] = { p0: +pen(0).toFixed(3), sweep: pa }; }
+        let want = 0; 
         if (pen(0) > 0.004) { const sg = ecA[i] < 0 ? -1 : 1;
           // (already turned one way, the way it is turned is kept while a turn that way, no more than a third of a turn past where it
           // is, still clears it: the least turn found on either side, a little less the other way, was a flip, refused, and the turn

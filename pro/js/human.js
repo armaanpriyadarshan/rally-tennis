@@ -1,8 +1,8 @@
 // Rally Pro — the human at the controls. Kept free of anything graphical so the same code
-// that reads a player's mouse and keys can be driven by a test bot outside the browser.
+// that reads a player's keys can be driven by a test bot outside the browser.
 import { AI } from './ai.js';
 import { COURT, lerp } from './physics.js';
-import { TIMING, REACH, reachFor } from './sim.js';
+import { TIMING, reachFor } from './sim.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
