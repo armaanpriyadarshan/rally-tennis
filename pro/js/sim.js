@@ -884,7 +884,7 @@ export class Match {
     const right = this.deuceSide ? landSide > 0 : landSide < 0;
     const willIn = lz && inServiceBox(lz.x, lz.z, landSide, right) && (this.incoming.netY == null || this.incoming.netY - BALL.r > netHeightAt(0) - 0.02);
     if (first && willIn) { S.s1In++; S.s1Sum += v * 3.6; S.s1N++; } else if (!first && willIn) { S.s2Sum += v * 3.6; S.s2N++; }
-    this.emit('hit', { who: p.i, kind: 'serve', pf, stype: type, speed: v,   /* (stype: an event's own `type` is 'hit') */ x: p0.x, y: p0.y, z: p0.z, q, serveNum: s.serveNum, power: 1, top, side });
+    this.emit('hit', { who: p.i, kind: 'serve', pf, stype: type, speed: v, timing: st.auto ? null : tim, window: this.timingWindow[p.i],   /* (a person's: how late he met the toss, + late; app.js colours and names it) */   /* (stype: an event's own `type` is 'hit') */ x: p0.x, y: p0.y, z: p0.z, q, serveNum: s.serveNum, power: 1, top, side });
     this.minds[p.i].onOwnHit(this, { kind: 'serve' }); this.minds[1 - p.i].onOppHit(this, { kind: 'serve' });
     if (this.online && p.i === 0) this.shotOut(p, 'serve', 'fh', v, 0, type);
     if (this.shotLog) this.shotLog.push({ who: p.i, kind: 'serve', type, first, kmh: v * 3.6, h: p0.y, top, land: lz, clear: sol.clear, willIn, tgt: [stx, stz], pf });

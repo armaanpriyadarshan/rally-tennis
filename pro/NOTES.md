@@ -2018,3 +2018,17 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   the wrist bent back seventy degrees (he said "the hand is really weirdly turned when the player holds up just the racket to
   celebrate"). The racket arm is now held as the arms-up celebration holds both (figure.js upKs: the arm turned so the fist faces
   in, the elbow its hinge's way, the racket within 30 degrees of the handle's line in the fist, leaning back over his shoulder).
+- Running in to set up for a ball (he said "when the player starts to settle for a shot thats a bit far away the legs look really weirdly
+  stretched and behind them"): the stroke's tracked legs, its planted contact stance, came in over the run's own as he slowed from 3
+  m/s to 1.3 (figure.js legRun), half of them by 2.2 m/s with a metre or two still to go; the stance's back foot was held where it
+  was, the hips sank into its crouch and the body slid on, feet 1.1-1.35 m apart. Now the run's legs are kept down to about 1 m/s
+  (legRun from 0.7 to 1.8 m/s), and a planted foot more than 0.3 of his height behind the hips is stepped up while setting up on
+  the run. Filmed side by side in the same rallies (a second figure fed the same player with `abOld` set, the rules before): the
+  forehand run-in no longer opens into the split; the widest stance in 150 s of play 1.35 -> 1.16 m. Still wide: a backhand set-up
+  side-stepping left at 2-2.5 m/s.
+- The timing ring's bloom after a hit, and the word under it (he said "the bloom should be a spectrum from white to yellow to green to
+  yellow to red. the word under describing your stroke should match that color"): every hit of his blooms in the colour of when the
+  press came (app.js timingColour: white well early, yellow at the early edge of Good, green through Perfect, yellow at the late edge,
+  red well late), and the word is that colour. The serve is named as a stroke is (Perfect, Good, Early, Late, Mistimed, with how many ms
+  outside Perfect): it said only Perfect or Mistimed, and a serve just past the window said nothing. The serve's hit event carries
+  its timing (also into the play log).

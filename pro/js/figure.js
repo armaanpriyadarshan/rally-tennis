@@ -963,7 +963,11 @@ export class Figure {
     const isSrvK = !!st && (st.kind === 'serve' || st.kind === 'smash');
     // (all of it at a run: with a sixth of the leg pose still the stroke's planted stance, which does not travel with him, the planted
     // foot fell out of step with the stride and was left behind, then caught up in a slow step, both legs trailing him sideways)
-    const legRun = this.legRunNow = clipW > 0.001 ? (lerp(0.85, 1, sm((speed - 2.4) / 1.2))) * sm((speed - (isSrvK ? 0.5 : 1.3)) / (isSrvK ? 1.0 : 1.7)) * go * srvLand : 0;
+    // (and still running while he slows into the ball, down to a walking pace: let go of from 3 m/s down to 1.3, half the legs were the
+    // stroke's planted stance while he still had a metre or two to go, the stance's back foot held where it was, the hips sinking into
+    // the clip's crouch and the body sliding on - he said "when the player starts to settle for a shot thats a bit far away the legs look
+    // really weirdly stretched and behind them")
+    const legRun = this.legRunNow = clipW > 0.001 ? (this.abOld ? (lerp(0.85, 1, sm((speed - 2.4) / 1.2))) * sm((speed - (isSrvK ? 0.5 : 1.3)) / (isSrvK ? 1.0 : 1.7)) : (lerp(0.9, 1, sm((speed - 2.4) / 1.2))) * (isSrvK ? sm((speed - 0.5) / 1.0) : sm((speed - 0.7) / 1.1))) * go * srvLand : 0;   /* (abOld: the rule before, for a side-by-side film) */
     if (legRun > 0.001) { const LL = this._locoLegs || (this._locoLegs = new Float32Array(18)); let q = 0; for (const j of LEG_RUN_J) for (let c = 0; c < 3; c++) LL[q++] = LP[j * 3 + c]; }
     if (clipW > 0.001) {
       // (the upper body mixed at a common heading: the two poses' shoulder lines are turned about the hips to the heading part
@@ -1249,7 +1253,14 @@ export class Figure {
           // (a catch-up step waits for the other foot to be down, unless it is well overdue: started while the other was still in
           // the air, both feet were off the court together at a backpedal's pace)
           const oth = this.lockF[1 - i], othDown = oth.on;
-          if (!slideLead && (e > stepD || (crossed && e > 0.025 * H)) && !oth.step && (othDown || e > stepD * 1.6 || (plW > 0.001 && this.pl.force[i]))) { Lk.step = { t: 0, x: Lk.x, z: Lk.z }; Lk.on = false; this.forcedSteps = (this.forcedSteps || 0) + 1; if (e > stepD) this.forcedE = (this.forcedE || 0) + 1; else this.forcedX = (this.forcedX || 0) + 1; if (this.dbgSteps) this.dbgSteps.push({ t: +t.toFixed(2), i, e: +e.toFixed(2), stepD: +stepD.toFixed(2), sp: +speed.toFixed(2), ph: m.phase, sk: +strokeK.toFixed(2), st: st ? st.kind : '-', yaw: +this.yaw.toFixed(2), dx: +(ankle.x - Lk.x).toFixed(2), dz: +(ankle.z - Lk.z).toFixed(2), px: +(p.x - (this.lastStepPx ?? p.x)).toFixed(2), pz: +(p.z - (this.lastStepPz ?? p.z)).toFixed(2), hop: this.hopT != null, u: st && st.tc != null ? +(t - st.tc).toFixed(2) : null, cw: +clipW.toFixed(2), sw: +sw.toFixed(2), go: +go.toFixed(2), lr: +(this.legRunNow || 0).toFixed(2), srv: m.score.server === p.i, phT: +(m.phaseT || 0).toFixed(2), sk: +strokeK.toFixed(2), clipF: +((LP[LEG_J[i][2] * 3] * right.x + 0) ).toFixed(2) }); this.lastStepPx = p.x; this.lastStepPz = p.z; }
+          // (and running in to set up for a ball, a planted foot left more than a short stride behind his hips is stepped up after him,
+          // short of the last tenth before contact, where the back foot is the stance's: held until it was as far from the stroke's own
+          // place for it as a running stride, it trailed 0.7-0.8 m behind the hips as they sank into the stroke - he said "when the player
+          // starts to settle for a shot thats a bit far away the legs look really weirdly stretched and behind them")
+          const setupRun = !this.abOld && speed > 1.2 && !!st && st.kind !== 'serve' && !st.done && (st.tc == null || t < st.tc - 0.1);
+          const behind = setupRun ? -((Lk.x - px) * p.vx + (Lk.z - pz) * p.vz) / speed : 0;
+          if (this.dbgOn) (this.dbgLk || (this.dbgLk = {}))[i] = { e: +e.toFixed(2), stepD: +stepD.toFixed(2), bh: +behind.toFixed(2), su: setupRun ? 1 : 0, od: othDown ? 1 : 0, os: oth.step ? 1 : 0 };
+          if (!slideLead && (e > stepD || (crossed && e > 0.025 * H) || behind > 0.3 * H) && !oth.step && (othDown || e > stepD * 1.6 || (plW > 0.001 && this.pl.force[i]))) { Lk.step = { t: 0, x: Lk.x, z: Lk.z }; Lk.on = false; this.forcedSteps = (this.forcedSteps || 0) + 1; if (e > stepD) this.forcedE = (this.forcedE || 0) + 1; else this.forcedX = (this.forcedX || 0) + 1; if (this.dbgSteps) this.dbgSteps.push({ t: +t.toFixed(2), i, e: +e.toFixed(2), stepD: +stepD.toFixed(2), sp: +speed.toFixed(2), ph: m.phase, sk: +strokeK.toFixed(2), st: st ? st.kind : '-', yaw: +this.yaw.toFixed(2), dx: +(ankle.x - Lk.x).toFixed(2), dz: +(ankle.z - Lk.z).toFixed(2), px: +(p.x - (this.lastStepPx ?? p.x)).toFixed(2), pz: +(p.z - (this.lastStepPz ?? p.z)).toFixed(2), hop: this.hopT != null, u: st && st.tc != null ? +(t - st.tc).toFixed(2) : null, cw: +clipW.toFixed(2), sw: +sw.toFixed(2), go: +go.toFixed(2), lr: +(this.legRunNow || 0).toFixed(2), srv: m.score.server === p.i, phT: +(m.phaseT || 0).toFixed(2), sk: +strokeK.toFixed(2), clipF: +((LP[LEG_J[i][2] * 3] * right.x + 0) ).toFixed(2) }); this.lastStepPx = p.x; this.lastStepPz = p.z; }
           ankle.x = Lk.x; ankle.z = Lk.z;
           // (and on it: a foot counted down is held at its place on the court, but its height was left to the clip, which counts
           // anything up to four centimetres as down; held there it hovered, and at a backpedal or pulling up both feet were seen

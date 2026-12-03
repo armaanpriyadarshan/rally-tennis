@@ -44,6 +44,18 @@ function ringColour(tau, early, late) {
   for (let i = 0; i + 1 < S.length; i++) { const [a, ca] = S[i], [b, cb] = S[i + 1]; if (tau <= a && tau >= b) { const u = (a - tau) / Math.max(1e-6, a - b); return `rgb(${ca.map((x, k) => Math.round(x + (cb[k] - x) * u)).join(',')})`; } }
   return 'rgb(255,255,255)';
 }
+// The colour of a press by when it came, for the ring's bloom after a hit and the word under it (he said "the bloom should be a
+// spectrum from white to yellow to green to yellow to red. the word under describing your stroke should match that color"): white
+// well early, yellow early, green Perfect, yellow late, red well late. L: how late the press came (s, negative early); [pe, pl]: the
+// Perfect band; [ge, gl]: the edges of Good.
+const T_WHITE = [255, 255, 255], T_YEL = [255, 220, 60], T_GRN = [72, 226, 96], T_RED = [255, 70, 52];
+function timingColour(L, pe, pl, ge, gl) {
+  const S = [[ge - (pe - ge), T_WHITE], [ge, T_YEL], [pe, T_GRN], [pl, T_GRN], [gl, T_YEL], [gl + (gl - pl), T_RED]], rgb = c => `rgb(${c.map(Math.round).join(',')})`;
+  if (L <= S[0][0]) return rgb(T_WHITE); if (L >= S[S.length - 1][0]) return rgb(T_RED);
+  for (let i = 0; i + 1 < S.length; i++) { const [a, ca] = S[i], [b, cb] = S[i + 1]; if (L >= a && L <= b) { const u = (L - a) / Math.max(1e-6, b - a); return rgb(ca.map((x, k) => x + (cb[k] - x) * u)); } }
+  return rgb(T_WHITE);
+}
+const COL_PERFECT = `rgb(${T_GRN.join(',')})`, COL_RED = `rgb(${T_RED.join(',')})`;
 class App {
   constructor() {
     const saved = JSON.parse(localStorage.getItem(SAVE) || '{}');
@@ -529,11 +541,17 @@ class App {
       else if (type === 'tossMiss' || type === 'tossCatch' || type === 'fault') this.plog.push([type, +m.t.toFixed(2)]); }
     switch (type) {
       case 'hit':
-        if (e.kind === 'serve') { this.tab(null); this.ext(e.who, `<b>${Math.round(e.speed * 3.6)}</b><i>km/h</i>${e.stype === 'kick' ? 'Kick · ' : e.stype === 'slice' ? 'Slice · ' : e.stype === 'flat' ? 'Flat · ' : ''}${e.serveNum === 1 ? '1st' : '2nd'} serve`, 2.6); if (e.who === 0 && e.q < 0.55) this.fb('Mistimed', '#ff6a4d'); else if (e.who === 0 && e.pf >= 0.99) this.fb('Perfect', '#e2f03a'); }
-        else if (e.who === 0 && e.timing != null) { const a = Math.abs(e.timing), w = e.window || 0.035, pfct = e.pf != null ? e.pf >= 0.99 : a < w * 0.5;   /* (Perfect only when it is: a held early press is Good) */ const off = e.press != null && !pfct && !e.shank ? ` · ${Math.round(Math.abs(e.press - (e.press < 0 ? -0.07 : 0.10)) * 1000)} ms ${e.press < 0 ? 'early' : 'late'}` : '';   /* (how far outside Perfect, to correct by) */ this.fb(e.shank ? 'Frame' : pfct ? 'Perfect' : (a < w ? 'Good' : e.timing > 0 ? 'Early' : 'Late') + off, e.shank ? '#ff6a4d' : pfct ? '#e2f03a' : a < w ? '#fff' : '#ff6a4d'); if (!e.shank && !pfct && a >= w && e.timing <= 0) this.bloomT = performance.now(); }   /* (a late hit: the ring blooms back out in red - he asked for it) */
+        if (e.kind === 'serve') { this.tab(null); this.ext(e.who, `<b>${Math.round(e.speed * 3.6)}</b><i>km/h</i>${e.stype === 'kick' ? 'Kick · ' : e.stype === 'slice' ? 'Slice · ' : e.stype === 'flat' ? 'Flat · ' : ''}${e.serveNum === 1 ? '1st' : '2nd'} serve`, 2.6); if (e.who === 0 && e.timing != null) {
+            // (named as a stroke is - Perfect, Good, Early, Late, by how far outside Perfect - where it said only Perfect or Mistimed, and a
+            // serve just past the window, which mostly faults, said nothing at all)
+            const L = e.timing, w = e.window || 0.035, pb = w * 0.35, pfct = e.pf >= 0.99, col = pfct ? COL_PERFECT : timingColour(L, -pb, pb, -w, w);
+            const off = !pfct ? ` · ${Math.round((Math.abs(L) - pb) * 1000)} ms ${L < 0 ? 'early' : 'late'}` : '';
+            this.fb(pfct ? 'Perfect' : e.q < 0.55 ? 'Mistimed' + off : (Math.abs(L) < w ? 'Good' : L < 0 ? 'Early' : 'Late') + off, col); this.bloomT = performance.now(); this.bloomCol = col; } }
+        else if (e.who === 0 && e.timing != null) { const a = Math.abs(e.timing), w = e.window || 0.035, pfct = e.pf != null ? e.pf >= 0.99 : a < w * 0.5;   /* (Perfect only when it is: a held early press is Good) */ const off = e.press != null && !pfct && !e.shank ? ` · ${Math.round(Math.abs(e.press - (e.press < 0 ? -0.07 : 0.10)) * 1000)} ms ${e.press < 0 ? 'early' : 'late'}` : '';   /* (how far outside Perfect, to correct by) */ const col = e.shank ? COL_RED : pfct ? COL_PERFECT : e.press != null ? timingColour(e.press, -0.07, 0.10, -0.16, 0.17) : timingColour(-e.timing, -w * 0.5, w * 0.5, -w, w);   /* (e.press: + late; e.timing: + early) */
+          this.fb(e.shank ? 'Frame' : pfct ? 'Perfect' : (a < w ? 'Good' : e.timing > 0 ? 'Early' : 'Late') + off, col); this.bloomT = performance.now(); this.bloomCol = col; }   /* (after every hit the ring blooms back out in its colour: he asked for a red bloom after a late hit, then for the bloom as a spectrum) */
         break;
       case 'bounce': if (e.first && !e.dead && e.miss != null && Math.abs(e.miss) < 0.07) this.lineCall(e, g); break;
-      case 'whiff': if (e.who === 0) { this.fb(e.relZ > 1 ? 'Early' : e.relZ < -0.3 ? 'Late' : 'Missed', '#ff6a4d'); if (e.relZ < -0.3) this.bloomT = performance.now(); } break;
+      case 'whiff': if (e.who === 0) { const col = e.relZ > 1 ? 'rgb(255,255,255)' : COL_RED; this.fb(e.relZ > 1 ? 'Early' : e.relZ < -0.3 ? 'Late' : 'Missed', col); this.bloomT = performance.now(); this.bloomCol = col; } break;
       case 'fault': if (e.why !== 'time') this.tab(m.score.server, e.serveNum === 2 ? '<b>Double</b> fault' : '<b>Fault</b>', true, 1.5); break;
       case 'violation': this.tab(e.who, e.warning ? '<b>Time violation</b> · Warning' : '<b>Time violation</b> · First serve lost', true, 2.4); break;
       case 'let': this.tab(m.score.server, '<b>Let</b>', true, 1.3); break;
@@ -596,10 +614,10 @@ class App {
     const ringT = h.tau != null ? h.tau + TIMING.swing - 0.08 : h.tau;
     if (m.phase === 'live' && ringT != null && ringT < 0.75 && ringT > -0.2) tau = ringT;
     else if (m.phase === 'toss' && m.score.server === 0 && m.ball.held < 0 && !(m.players[0].stroke && m.players[0].stroke.tc != null)) tau = m.tossIdeal - TIMING.serveSwing - m.t;   // (the ring on the serve at every level: taken off at Tour, he said "bro rn its impossible to time the serve at all. i meant like maybe a tighter window")
-    // (after a late hit the ring blooms back out from the middle in red and fades, a third of a second - he said "after a late hit the
-    // ring should bloom back out in red")
+    // (after a hit the ring blooms back out from the middle in the colour of the press and fades, a third of a second - he said "after a
+    // late hit the ring should bloom back out in red", then "the bloom should be a spectrum from white to yellow to green to yellow to red")
     const bk = this.bloomT != null ? (performance.now() - this.bloomT) / 340 : 9;
-    if (bk < 1) { const e2 = 1 - (1 - bk) * (1 - bk); out.setAttribute('r', (15 + 62 * e2).toFixed(1)); out.setAttribute('opacity', (0.95 * (1 - bk)).toFixed(2)); out.setAttribute('stroke', '#ff4d3a'); }
+    if (bk < 1) { const e2 = 1 - (1 - bk) * (1 - bk); out.setAttribute('r', (15 + 62 * e2).toFixed(1)); out.setAttribute('opacity', (0.95 * (1 - bk)).toFixed(2)); out.setAttribute('stroke', this.bloomCol || COL_RED); }
     else if (tau != null && tau > -0.15) { const r = 15 + Math.max(0, tau) * 120, good = m.phase === 'live' ? (tau < 0.07 && tau > -0.10) : Math.abs(tau) < (m.windowFor ? m.windowFor(0) : 0.03); out.setAttribute('r', r.toFixed(1)); out.setAttribute('opacity', (tau > 0.6 ? (0.75 - tau) / 0.15 : 0.9).toFixed(2)); out.setAttribute('stroke', ringColour(tau, m.phase === 'live' ? 0.07 : (m.windowFor ? m.windowFor(0) : 0.03), m.phase === 'live' ? 0.10 : (m.windowFor ? m.windowFor(0) : 0.03))); void good; }
     else out.setAttribute('opacity', 0);
     // power, and the shot it will be
