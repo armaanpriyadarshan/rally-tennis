@@ -1964,3 +1964,31 @@ still in the air, both in a stroke's finish, for two or three frames.
   winners and aces 43% of its points. What is left lopsided is the person's serve: the stand-in's Perfect first serves go in 85% at
   ~200 km/h and ace 14-29% of service points (tour: 63% in, aces 9%) - his side, left as it is.
   An average player (the old stand-in, sig=0.05) wins 30% at Tour (was 37%), 63% at Challenger (was 66%).
+
+## 2026-12-02: footwork from real footage, by motion matching (on trial: `?mm=1`)
+
+He said "its just the footwork animations are still absolutely terrible in every gamemode" and chose to rebuild it from real
+footage; one shared library for every player, judged in the broadcast view ("if behind looks good the rest of them look good").
+Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
+- Footage: real-time 60 fps practice recordings of Sinner (Indian Wells 2026) and Alcaraz (Indian Wells 2023, two sessions) from
+  YouTube, filmed at court level from behind the baseline; kept locally only, never shipped. Only the derived joint positions are.
+- Movement stretches found automatically in 10 Hz scans (hips moving across the picture), tracked at 60 Hz (MediaPipe pose).
+- The court in each stretch is fitted to its painted lines (white top-hat inside the court-coloured patch, Hough lines, an order-keeping
+  assignment of lines to the court diagram, refined onto the paint; the best of several frames, scored by paint under its lines and its
+  overlap with the court patch); accepted at 72-76 % of the near half's lines on paint. The camera is solved from it (focal length,
+  turn, place; the Sinner stretches agree on one tripod 7.0 m behind the baseline and 2.43 m up). A camera that pans is followed by
+  the picture's measured drift.
+- Each stretch rebuilt with player_motion.py's body (fixed bone lengths, a 1.85 m man), stood on the court by undoing the camera's
+  turn and tilt. A foot is down where its place on the court (heel and toe through the homography) stays put; the hips' depth along the
+  court comes from the planted feet (the court is seen at a grazing angle: a few centimetres of body height is half a metre of depth),
+  their place across it from drawing the body back onto the picture. Checked by drawing every clip back into its frames.
+- 31 clips (shuffles, crossover runs and recoveries, 68 s; 3,144 frames a match can start from with every clip also mirrored) in
+  `js/footdata.js` (`tools/footwork_export.py`). Frames within 0.3 s of a racket swing are not started from.
+- `js/footwork.js`: every 0.1 s the frame whose hips' velocity now and place 0.25 s and 0.5 s on best match where the game is driving
+  him (p.move at his top speed and acceleration, as sim.js movePlayer), with his feet where they are now; changed over in a 0.2 s
+  cross-fade; played at his pace (0.75-1.35x its own). `figure.js` mixes it into the legs' pose in play when he moves (the clip's
+  turn of the body kept whichever way the figure faces); the stroke still takes the upper body.
+- Filmed in a computer match from the TV camera (tools/steps_fwgame.mjs): a wide forehand at up to 5.2 m/s. Before: square to the
+  net, the legs splayed in a sideways skate. With it: he turns, runs with crossover steps, and lunges into the ball.
+- Limits now: few fast runs in practice footage (most clips are under 3.5 m/s); depth from a camera behind is the weakest axis.
+  Dev view: `dev.html?fw=<clip>` plays one clip, `dev.html?fw=mm&path=wide|shuffle|short|back` the matcher on a scripted path.

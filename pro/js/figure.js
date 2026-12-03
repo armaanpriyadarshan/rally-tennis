@@ -15,6 +15,9 @@ import { Loco, J, ANKLE_H, N3, mix, strokeClip, sampleAt } from './motion.js';
 import { PLAYER_MOTION } from './playermotion.js';
 import { PLAYER_MOTION_ALTS } from './playeralts.js';
 import { LOCO, LOCO_JOINTS } from './locodata.js';
+// footwork by motion matching (js/footwork.js), on trial: ?mm=1 (its data is loaded only then)
+const MM = !!(globalThis.location && new URLSearchParams(globalThis.location.search).get('mm') === '1'); let FootworkC = null;
+if (MM) import('./footwork.js').then(mod => { FootworkC = mod.Footwork; });
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // How he moves between shots, measured from the same joint tracks (about 600 seconds of
@@ -872,6 +875,26 @@ export class Figure {
         if (e != null) rm = clamp(1 + e / Math.max(0.05, rate * T), 0.8, 1.22); }
       this.loco.rateMul = this.inited && dt > 0 ? (this.loco.rateMul || 1) + (rm - (this.loco.rateMul || 1)) * (1 - Math.exp(-dt * 10)) : rm; }
     const LP = this.loco.update(dt, vRl / H, vFl / H, speed / H, upright, this.legScale ? this.legScale / H : 1, this.strollK || 0), go = this.loco.w.go;
+    // in play, moving, not serving or strolling: the matcher's legs (?mm=1). It is told his velocity now and, from where the game
+    // is driving him (p.move at his top speed and acceleration, as sim.js movePlayer), where he will be a quarter and half a second on.
+    if (MM && FootworkC && !this.posed) {
+      const on = live && !upright && !serving ? sm((speed - 0.15) / 0.45) : 0;   /* (through a stroke's approach too: the stroke's clip takes the upper body, and at a run the legs stay these, legRun below) */
+      this.fwW = this.inited && dt > 0 ? damp(this.fwW || 0, on, on > (this.fwW || 0) ? 14 : 9, dt) : on;
+      if (this.fwW > 0.001 && dt > 0) {
+        if (!this.fw) this.fw = new FootworkC();
+        const pr = p.prof || {}, mv = p.move || { x: 0, z: 0 }, ml = Math.max(1, Math.hypot(mv.x, mv.z)), top = (pr.speed || 6) * (p.walk ? 0.5 : 1), ac = pr.accel || 7;
+        let vx = p.vx, vz = p.vz, dx = 0, dz = 0; const d1 = [0, 0], d2 = [0, 0];
+        for (let k = 0; k < 10; k++) { const tvx = mv.x / ml * top, tvz = mv.z / ml * top * (mv.z * s > 0 ? 0.82 : 1), ex = tvx - vx, ez = tvz - vz, el = Math.hypot(ex, ez), br = (tvx * vx + tvz * vz) < 0.5 * (vx * vx + vz * vz), q = el > 1e-6 ? Math.min(1, ac * (br ? 1.35 : 1) * 0.05 / el) : 0;
+          vx += ex * q; vz += ez * q; dx += vx * 0.05; dz += vz * 0.05; if (k === 4) { d1[0] = s * dx / H; d1[1] = -s * dz / H; } }
+        d2[0] = s * dx / H; d2[1] = -s * dz / H;
+        this.fwPose = this.fw.update(dt, [s * p.vx / H, -s * p.vz / H], d1, d2); this.fwIdle = 0;
+      } else { this.fwPose = null; this.fwIdle = (this.fwIdle || 0) + dt; if (this.fw && this.fwIdle > 0.3) { this.fw.cur = null; this.fw.old = null; } }
+    } else if (MM) { this.fwW = 0; this.fwPose = null; }
+    // footwork by motion matching (js/footwork.js): a pose of real movement in the net's frame (x to his right, z toward the net),
+    // turned into the body's own (x along `right`, z along `fwd`), so the body keeps the clip's turn whichever way the figure faces
+    if (this.fwPose && (this.fwW || 0) > 0.001) { const Q = this.fwPose, B = this._fwB || (this._fwB = new Float32Array(N3));
+      for (let j = 0; j < N3; j += 3) { const qx = Q[j], qz = Q[j + 2]; B[j] = s * (qx * rx - qz * rz); B[j + 1] = Q[j + 1]; B[j + 2] = s * (qx * fx0 - qz * fz0); }
+      mix(LP, B, this.fwW); }
     // his own stroke, where one was tracked: the whole body comes from the clip
     const srvSt = !!st && st.kind === 'serve' && (m.phase === 'toss' || st.tc != null);
     let OC = null, clipW = 0, clipWA = 0, cu = u;
