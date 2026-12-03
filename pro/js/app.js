@@ -64,6 +64,11 @@ class App {
     this.set.controls = 'classic'; this.set.markers = true; this.set.replays = 'best';
     if ((saved.rev || 0) < 5) { this.set.cam = 'fp'; this.set.assist = 1; }                  // first person, with Assist footwork (2026-11-11)
     this.set.rev = 5;
+    // (no Auto footwork, only Assist and Manual - he said "get rid of full auto mode btw should just be assist and manual": a saved Auto is Assist)
+    if (!(this.set.assist === 0 || this.set.assist === 1)) this.set.assist = 1;
+    // (?manual=1: Manual footwork for this visit, to try it - he asked "give me a local server to test manual movement before making it
+    // the default")
+    if (new URLSearchParams(location.search).get('manual') === '1') this.set.assist = 0;
     const canvas = $('#view');
     this.gfx = new Gfx(canvas, { quality: this.set.quality });
     this.input = new Input(canvas);
@@ -149,7 +154,7 @@ class App {
     this.on('[data-go]', n => this[n.dataset.go]());
   }
   how() {
-    const K = [['W A S D', 'Move'], ['Space', 'Toss · Serve · Hit'], ['Hold ← or →', 'Angle'], ['Hold ↑ / ↓', 'Lob or deep · drop shot or short angle'], ['Hold ↑ / ↓ on serve', 'Kick · slice'], ['Space at the toss\'s top', 'More pace'], ['V', 'Camera'], ['Tab', 'Statistics'], ['M', 'Sound'], ['Esc', 'Pause']];
+    const K = [['W A S D', 'Move'], ['Space', 'Toss · Serve · Hit'], ['Space early', 'Manual footwork: your last steps to the ball are taken for you'], ['Hold ← or →', 'Angle'], ['Hold ↑ / ↓', 'Lob or deep · drop shot or short angle'], ['Hold ↑ / ↓ on serve', 'Kick · slice'], ['Space at the toss\'s top', 'More pace'], ['V', 'Camera'], ['Tab', 'Statistics'], ['M', 'Sound'], ['Esc', 'Pause']];
     this.screen(this.bar('Controls') + `<div class="keys">${K.map(([k, t]) => `<kbd>${k}</kbd><span>${t}</span>`).join('')}</div>`, '', true);
     this.on('[data-back]', () => this.home());
   }
@@ -157,7 +162,7 @@ class App {
     const s = this.set, chips = (key, list) => `<span class="chips">${list.map(([v, n]) => `<span class="chip ${String(s[key]) === String(v) ? 'on' : ''}" data-set="${key}" data-v="${v}">${n}</span>`).join('')}</span>`;
     const row = (l, h) => `<span class="lab">${l}</span><span>${h}</span>`, range = (key, a, b, st) => `<input type="range" min="${a}" max="${b}" step="${st}" value="${s[key]}" data-range="${key}">`;
     const html = this.bar('Settings') + `<div class="sheet">
-      ${row('Footwork', chips('assist', [[2, 'Auto'], [1, 'Assist'], [0, 'Manual']]))}
+      ${row('Footwork', chips('assist', [[1, 'Assist'], [0, 'Manual']]))}
       ${row('Camera', chips('cam', [['fp', 'First person'], ['chase', 'Behind'], ['tv', 'Broadcast']]))}
       ${row('Field of view', range('fov', 55, 85, 1))}
       ${row('Graphics', chips('quality', QUALITY.map((q, i) => [i, q.name])))}

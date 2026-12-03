@@ -58,12 +58,16 @@ export class Human {
       this.aim.X = clamp(this.aim.X, -COURT.halfW + this.safe[0], COURT.halfW - this.safe[0]); this.aim.D = clamp(this.aim.D, -COURT.halfLen + this.safe[1], -1.0);
     }
     // ---- feet ----
-    const mv = inp.moveKeys ? inp.moveKeys() : inp.move();
+    p.keyMove = false;
     let plan = this.plan = ph === 'live' ? this.coach.track(m, i) : null; this.helpedNow = false;
+    // (W A S D move him, the arrows aim, with every footwork: tried with the arrows moving him in Manual until Space, he said "lowkey
+    // bring back the separate movement keys")
+    const A0 = (g.opts.assist == null ? 2 : g.opts.assist) === 0 && ph === 'live';
+    const mv = inp.moveKeys ? inp.moveKeys() : inp.move();
     // Running round the ball, as moving did in the first game: an arrow held toward the side the ball is coming to takes him
     // on past it, so he meets it on the other side of his body (round a backhand to hit a forehand, or round a forehand), the
     // footwork doing the running. Held away from the ball it changes nothing. Up to a third of a second before he meets it.
-    if (plan && !plan.leave && plan.tc != null && plan.tc - m.t > 0.3 && m.ball.live && m.ball.lastHit !== i && !(p.stroke && p.stroke.tc != null)) {
+    if (!A0 && plan && !plan.leave && plan.tc != null && plan.tc - m.t > 0.3 && m.ball.live && m.ball.lastHit !== i && !(p.stroke && p.stroke.tc != null)) {
       const lk = (inp.down('ArrowRight') || inp.down('KeyD') ? 1 : 0) - (inp.down('ArrowLeft') || inp.down('KeyA') ? 1 : 0);
       let want = lk ? (-lk * p.hs > 0 ? 'fh' : 'bh') : null;
       // (decided early and then kept for this ball: an arrow pressed late is the aim, not a run round the ball, and released it
@@ -100,13 +104,18 @@ export class Human {
       // (how near the ball he must have got himself before the game's legs take over: Assist does the last
       // five metres, Manual the last adjusting steps, as a player's feet settle without his thinking about them)
       const near = A >= 2 ? 1e9 : A >= 1 ? 5.0 : 1.6;
+      // Manual is Top Spin's way (he asked for manual movement "top spin style"): he moves himself all the way, and the last adjusting
+      // steps, within 1.6 m, are the game's only once he has pressed Space for this ball - pressed early, the swing waits for the ball
+      // and his legs take him the last of the way, his own keys or not. Without the press, nothing moves him.
+      const armedM = A === 0 && coming && this.buf > m.t && this.aimFor === m.incoming;
       // With Assist a ball dropping short in front of him is the game's to run down from the start, as with Auto: by the time
       // a person has seen a drop shot for what it is and pressed a key, three or four tenths of a second, the run up from the
       // baseline is lost, and in the last five metres the legs that take over can no longer make it up.
       const shortRun = A === 1 && coming && (((p.z - plan.S.z) * s > 3.0) || (m.incoming && (m.incoming.apex || 0) > 4 && plan.pre));   /* (and back under a lob for the overhead, from the start) */
-      const helped = coming && (shortRun || Math.hypot(plan.S.x - p.x, plan.S.z - p.z) < near); this.helpedNow = !!helped;
-      const any = (!(p.stroke && !p.stroke.done && p.stroke.tc != null)) && Math.abs(mv.x) + Math.abs(mv.y) > 0.01;   /* (W A S D held, he moves himself, the game's legs standing aside until he lets go; not through the swing itself) */
+      const helped = coming && (A > 0 || armedM) && (shortRun || Math.hypot(plan.S.x - p.x, plan.S.z - p.z) < near); this.helpedNow = !!helped;
+      const any = (!(p.stroke && !p.stroke.done && p.stroke.tc != null)) && Math.abs(mv.x) + Math.abs(mv.y) > 0.01 && !(A === 0 && helped);   /* (W A S D held, he moves himself, the game's legs standing aside until he lets go; not through the swing itself) */
       if (any) {
+        p.keyMove = true;   /* (sim.js movePlayer: his own keys move him quicker off the mark, to a stop and round: KEY_QUICK) */
         p.move.x = mv.x * s; p.move.z = -mv.y * s; p.goDist = null;
         // (and where the arrows point at where the ball is to be met, the figure is told how far that is, as the game's own legs tell
         // it: a long run starts with a turn and is run, a step or two is shuffled. Left unknown, every run with the arrows to a ball
@@ -122,15 +131,35 @@ export class Human {
       if (inc && inc !== this.readInc && m.ball.lastHit !== i) {
         this.readInc = inc; const sp = m.ball.lastSpeed || 30, srv = m.ball.isServe;
         this.readAt = m.t + p.prof.react * (p.mind ? p.mind.reactK() : 1) * (srv ? 0.92 + 0.30 * clamp((sp - 45) / 15, 0, 1) : 1) * (0.85 + m.rng.u() * 0.3);
+        // (and read as the computer's legs read it - he said "the auto assist should have the same guessing, tactical recnognition the
+        // humanizing changes made to the computer" (ai.js update): a drop shot read later, the better the other man's hands the later;
+        // now and then a beat slow off the split step, more often tired)
+        if (!srv && m.contactInfo && m.contactInfo.kind === 'drop' && m.contactInfo.who !== i) { const by = m.players[m.contactInfo.who].prof; this.readAt += 0.12 * (0.2 + 1.6 * m.rng.u()) * lerp(0.75, 1.25, clamp(by.touch ?? 0.5, 0, 1)); }
+        if (!srv && p.mind && m.rng.u() < 0.035 + 0.09 * (1 - p.mind.E)) { this.readAt += 0.09 + 0.07 * m.rng.u(); p.mind.stat.lateSplit++; }
         m.splitStep(i);
       }
+      // The guess, as the computer's (ai.js): as the other man shapes to hit, the legs lean toward where he has been sending the ball from
+      // that wing - crosscourt, down the line - by his own man's read of the game (mind.js READ: Djokovic far, Kyrgios little), and only
+      // when one way clearly leads. Guessed right he is there early; guessed wrong, going the wrong way when the ball comes. Until the
+      // ball is read, the legs keep going where they leant.
+      { const os = m.players[1 - i].stroke, md = p.mind;
+        if (m.ball.lastHit === i && os && !os.done && os.tc != null && os.kind !== 'serve' && m.t > os.tc - 0.34 && this.guessFor !== os) {
+          this.guessFor = os; this.guessH = null;
+          if (md) { const sh = md.dirOf(os.wing === 'bh' ? 'bh' : 'fh'), top = Math.max(sh[0], sh[1]), skew = top - 0.36, r = m.rng, opp = m.players[1 - i];
+            if (top > 0.45 && r.u() < clamp(0.25 + 1.5 * skew, 0.1, 0.8) * md.read) {
+              const w0 = sh[0] * sh[0], w1 = sh[1] * sh[1], w2 = sh[2] * sh[2], u = r.u() * (w0 + w1 + w2), d = u < w0 ? 0 : u < w0 + w1 ? 1 : 2, ox = opp.x * opp.sgn, side = Math.sign(ox);
+              if (d !== 2 && Math.abs(ox) > 0.8) { const lx = (d === 0 ? -side : side) * 2.7, lean = md.read * (0.35 + 0.5 * clamp(skew * 2.5, 0, 1));
+                this.guessH = { worldX: lx * opp.sgn, lean }; md.guess = { d, lx, lean, judged: false }; } } } }
+        if (m.ball.lastHit === i && this.guessBall !== m.incoming) { this.guessBall = m.incoming; if (this.guessFor !== os) this.guessH = null; this.leanX = null; } }   /* (a new ball of his: last one's guess is gone) */
       if (plan && !plan.leave) {
         const dx = plan.S.x - p.x, dz = plan.S.z - p.z, d = Math.hypot(dx, dz);
-        if (!any && m.t >= this.readAt && (A >= 2 || shortRun || d < (A >= 1 ? 5.0 : 1.6) || (committed && A > 0))) { this.coach.goTo(p, plan.S.x, plan.S.z, 0.05); if (p.burstOK && d > 0.6) m.burst(i, dx, dz); }
+        if (!any && m.t >= this.readAt && (A >= 2 || shortRun || (A >= 1 && d < 5.0) || (armedM && d < 1.6) || (committed && A > 0))) { this.coach.goTo(p, plan.S.x, plan.S.z, 0.05); if (p.burstOK && d > 0.6) m.burst(i, dx, dz); }
+        else if (!any && A >= 1 && m.t < this.readAt && this.leanX != null && !m.ball.isServe) this.coach.goTo(p, this.leanX, this.leanZ, 0.2);   /* (before he has read the ball, on where he leant) */
       } else if (!any && A >= 1 && ph === 'live' && m.ball.lastHit === i) {
         // after his shot: back to cover the court, or, behind an approach, in to the net (the game chose it with the shot)
-        const r = this.coach.recoverSpot(m, i);
-        this.coach.goTo(p, r.x, r.z, A >= 2 ? 0.2 : 0.6);
+        const r = this.coach.recoverSpot(m, i), gH = this.guessH, tx = gH ? r.x + clamp(gH.worldX - r.x, -gH.lean, gH.lean) : r.x;
+        this.leanX = tx; this.leanZ = r.z; this.leanFor = m.incoming;
+        this.coach.goTo(p, tx, r.z, A >= 2 ? 0.2 : 0.6);
       }
       else if (!any && ph === 'ready' && p.spot) this.coach.goTo(p, p.spot.x, p.spot.z);
     }

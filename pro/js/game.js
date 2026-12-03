@@ -33,7 +33,7 @@ const _held = new THREE.Vector3();          // the bounced ball's place: its own
 export class Game {
   constructor(gfx, o = {}) {
     this.gfx = gfx; this.input = o.input || null; this.ui = o.ui || null; this.audio = o.audio || null;
-    this.opts = { assist: 2, aimSens: 1, markers: true, ...(o.opts || {}) };
+    this.opts = { assist: 1, aimSens: 1, markers: true, ...(o.opts || {}) };
     this.match = null; this.fig = []; this.fx = null; this.arena = null;
     this.camMode = 'fp'; this.cam = { yaw: 0, pitch: -0.08, ballW: 0, pos: new THREE.Vector3(0, 1.7, 13), kick: 0, fov: 66, roll: 0 };
     this.acc = 0; this.timeScale = 1; this.paused = false; this.time = 0;

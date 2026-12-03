@@ -2054,3 +2054,16 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   held - and the front foot stepped under it. Until he drives up into the ball (0.12 s before contact) both feet now count as down, and a
   foot up on its toes is a tiptoe, the heel 0.05 of his height up (figure.js). Measured over serves: the back foot's step 0.15 s, then on
   its toes on the court; both off only in the jump into the ball.
+- Manual footwork, Top Spin's way (he asked for manual movement "top spin style"; tried locally first at index.html?manual=1): W A S D
+  move him all the way, the arrows aim (arrows for both - moving him until Space, then aiming - was tried; he said "lowkey bring back
+  the separate movement keys"); the game's legs take the last 1.6 m only once Space has been pressed early for the ball (human.js
+  armedM), his keys or not. No Auto footwork any more ("should just be assist and manual"): a saved Auto is Assist; Assist stays the
+  default ("keep assist as the default"). W is always up the screen in the broadcast view: at a change of ends the arena turns round
+  the players, they keep their side.
+- His own keys move him 1.7 times as quick off the mark, to a stop and round (sim.js KEY_QUICK; he said "the player still feels really
+  slow and clumsy"): half a second on a key, 1.3 m -> 2 m. Top speed his man's own.
+- His Assist legs read the game as the computer's do (he said "the auto assist should have the same guessing, tactical recnognition the
+  humanizing changes made to the computer"; ai.js update, now in human.js): they lean toward where the other man sends the ball from
+  that wing, by his own man's read (mind.js READ), and go the wrong way when it is wrong; now and then a beat slow off the split step,
+  more often tired; a drop shot read late. Stand-in (classicbot, Sinner v Djokovic): reads 121 in 600 points, right 59, wrong-footed 62;
+  it won 46-47% (51/46 before); the computer's Tour bonus cpuQ 0.03 -> 0, cpuHold 0.6 -> 0.55: 44-47%.
