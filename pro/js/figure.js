@@ -654,11 +654,15 @@ export class Figure {
     // A point that meant something gets a reaction, chosen from the ones this player shows (Nadal's crouched
     // "vamos", Connors' fist, Borg next to nothing), by how big the point was and how it ended, never the same
     // twice running, and not after every point: most are played and forgotten.
-    this.reactK = 0; this.upOpen = 0;
+    this.reactK = 0; this.upOpen = 0; this.raiseK = 0;
     if (p.moodT !== this.reactFor) { this.reactFor = p.moodT; this.react = pickReaction(this, p, m); }
     if (this.react && m.phase === 'over' && t - p.moodT < 2.2 && m.phaseT > 0.3 && !(st && sw > 0.2)) {
       const R0 = REACT[this.react], AN = REACT_ANIM[this.react], R = AN ? AN.at(m.phaseT - 0.3, this) : R0, dur = (AN ? R0.adur : 0) || R0.dur || 1.5, k = sm((m.phaseT - 0.3) / (R0.in || 0.25)) * (1 - sm((t - p.moodT - dur) / 0.5));
       this.reactK = k; this.reactShout = R0.shout || 0; this.reactFist = R0.fist || 0; this.reactPoint = R0.point || 0; this.reactPole = R0.poleL || null;
+      // (the racket held up to the crowd: the racket arm turned and the racket held as the arms-up celebration holds it, by how far up
+      // the hand is; held exactly along the pose's racket, stood straight up out of his fist, the wrist was bent back seventy degrees -
+      // he said "the hand is really weirdly turned when the player holds up just the racket to celebrate")
+      if (this.react === 'raise') this.raiseK = k * sm((R.R[1] - 1.45) / 0.55);
       pose = blendPose(pose, R, k);
       // (a hand going up to the head or above it goes up in front of him, not up the front of the chest: blended straight from
       // down by the hip to the top of the head, both arms passed up through the chest on the way to the hands-on-head)
@@ -1814,7 +1818,7 @@ export class Figure {
         if (a1.lengthSq() > 1e-8 && a2.lengthSq() > 1e-8) { a1.normalize(); a2.normalize(); tw = Math.atan2(_hzK.copy(a1).cross(a2).dot(ax), clamp(a1.dot(a2), -1, 1)); }
         const qw = _qCarry.identity().slerp(rq, wq); dir.applyQuaternion(qw).normalize(); nrm.applyQuaternion(qw).applyAxisAngle(dir, tw * wq).normalize();
       } else { const qw = _qCarry.identity().slerp(q, wq); dir.applyQuaternion(qw).normalize(); nrm.applyQuaternion(qw).normalize(); }
-      if (this.dbgOn) { this.dbgDir.c1 = dir.clone(); this.dbgHold = { letGo, hu0: hu0 != null ? +hu0.toFixed(2) : null, tb0, wq: +wq.toFixed(3), u: +u.toFixed(3) }; }
+      if (this.dbgOn) { this.dbgDir.c1 = dir.clone(); this.dbgHold = { hu0: hu0 != null ? +hu0.toFixed(2) : null, tb0, wq: +wq.toFixed(3), u: +u.toFixed(3) }; }
     }
     // Djokovic keeps the racket's head up through his turn, the racket upright beside him before it goes back: his own
     // arm carries the shared keys' racket out flat at the height of his head there, which from behind is a racket laid
@@ -2414,6 +2418,9 @@ export class Figure {
     const P = this.parts, LJ = LEG_J;
     const cUpW = _c.set(0, 1, 0).applyQuaternion(qChest), cFwdW = _v5.copy(cUpW).cross(cRight);          // up x right = forward
     const inPlayE = (m.phase === 'live' || m.phase === 'toss' || (m.phase === 'over' && speed > 2.2)) && !this.posed;
+    // how far each arm is up as in the arms-up celebration (both arms), or the racket held up after a point (the racket arm)
+    const upBan = !!this.trophyHold || !!(this.shake && this.shake.k > 0.001), upC = this.celebArm && this.celebArm.kind === 'up' && !upBan ? clamp(this.celebArm.k, 0, 1) : 0, upKs = [upC, upC];
+    if (!upBan && (this.raiseK || 0) > 0.001) upKs[hit] = Math.max(upKs[hit], clamp(this.raiseK, 0, 1));
     for (let i = 0; i < 2; i++) {
       const S = i === 0 ? 'L' : 'R', sx = i === 0 ? -1 : 1;
       // elbows hang down and out, and tuck behind on the hitting side; swinging free they go where the clip's go
@@ -2624,7 +2631,7 @@ export class Figure {
       // (arms up: the elbow on the back-of-the-hand side of the arm, so that the arm's bend is its hinge's when the fist faces in toward
       // his head, below; left where the arm's own solve put it, the arm turned about itself made the elbow bend sideways - he said
       // "the elbow holding the racket bends weirdly on the celebration")
-      { const uk0 = this.celebArm && this.celebArm.kind === 'up' && !this.trophyHold && !(this.shake && this.shake.k > 0.001) ? clamp(this.celebArm.k, 0, 1) : 0;
+      { const uk0 = upKs[i];
         if (uk0 > 0.001) { const A = (i === hit ? 80 : 30) * Math.PI / 180, wantP = _cuW.set((i === 0 ? 1 : -1) * Math.sin(A), 0, -Math.cos(A)).applyQuaternion(this.frame.quaternion);
           pole.lerp(_cuP.copy(wantP).negate(), uk0).normalize(); } }
       let el = ik(sh[i], wrist[i], D.upper, D.fore, pole, _el[i], true);
@@ -2679,7 +2686,7 @@ export class Figure {
       // (he said "the fists still look like theyre rotated weirdly"). Most of the turn at the shoulder, some at the elbow, the rest
       // at the wrist (the model has no forearm twist bones: all of it at one joint wrings the skin there).
       let upW = 0;
-      { const uk = this.celebArm && this.celebArm.kind === 'up' && !this.trophyHold && !(this.shake && this.shake.k > 0.001) && person.dir['palmN' + S] ? clamp(this.celebArm.k, 0, 1) : 0;
+      { const uk = person.dir['palmN' + S] ? upKs[i] : 0;
         if (uk > 0.001) {
           const fa = _cuF.copy(wrist[i]).sub(el).normalize(), A = (i === hit ? 80 : 30) * Math.PI / 180;   /* (the racket hand turned further in: its racket then leans back over his shoulder) */
           const want = _cuW.set((i === 0 ? 1 : -1) * Math.sin(A), 0, -Math.cos(A)).applyQuaternion(this.frame.quaternion);
@@ -2731,12 +2738,12 @@ export class Figure {
         if (fd.lengthSq() > 1e-6 && want.lengthSq() > 1e-6) { fd.normalize(); want.normalize(); const ang = Math.atan2(_v8.copy(fd).cross(want).dot(ax), fd.dot(want)); _qc.premultiply(_q6.setFromAxisAngle(ax, ang)); }
         Fh.copy(Ff).slerp(_qc, Math.min(1, this.upOpen * 1.2));
       }
-      else if (Math.abs(upW) > 1e-4 || (this.celebArm && this.celebArm.kind === 'up' && this.celebArm.k > 0.001 && !this.trophyHold)) {
+      else if (Math.abs(upW) > 1e-4 || upKs[i] > 0.001) {
         // (arms up, the rest of the turn at the wrist, which is otherwise straight; the racket lies where the handle then lies in his
         // fist, leaning back over his shoulder - bent at the wrist toward the pose's own racket at most twenty degrees: the pose's
         // racket, held exactly, had the wrist bent seventy)
         _qc.copy(Ff).premultiply(_q6.setFromAxisAngle(_cuA[i], upW));
-        if (i === hit) { const uk = clamp(this.celebArm.k, 0, 1), g = _cuG.copy(person.dir['grip' + S]).applyQuaternion(_qc).normalize(), want = _cuW.copy(this.rk.dir).normalize();
+        if (i === hit) { const uk = upKs[i], g = _cuG.copy(person.dir['grip' + S]).applyQuaternion(_qc).normalize(), want = _cuW.copy(this.rk.dir).normalize();
           const a = Math.acos(clamp(g.dot(want), -1, 1)), mx = 30 * Math.PI / 180;
           if (a > mx) { const ax = _cuR.copy(g).cross(want); if (ax.lengthSq() > 1e-9) want.copy(g).applyAxisAngle(ax.normalize(), mx); }
           this.rk.dir.lerp(want, uk).normalize(); swing(_qc, person.dir['grip' + S], this.rk.dir, _cuQ2); Fh.copy(_cuQ2); }
@@ -3276,7 +3283,7 @@ const REACT = {
   fist:    { adur: 1.55, R: [0.26, 1.38, 0.22], L: [-0.22, 1.0, 0.18], dir: [0.3, 0.3, -0.9], nrm: [1, 0, 0], twist: 0.2, lean: 0.12, crouch: 0.06, stance: 0.24, lgrip: 0, head: 0.1, fist: 1, shout: 0.22, ...({ poleL: [0.35, -0.92, 0.0], in: 0.12 }) },
   vamos:   { adur: 1.35, R: [0.24, 1.00, 0.30], L: [-0.22, 0.98, 0.32], dir: [0.4, -0.2, 0.9], nrm: [1, 0, 0], twist: 0.1, lean: 0.36, crouch: 0.20, stance: 0.38, lgrip: 0, head: 0.2, fist: 1, shout: 0.32, in: 0.15, dur: 1.2 },
   free:    { adur: 1.55, R: [0.26, 0.92, 0.12], L: [-0.30, 1.42, 0.10], dir: [0.15, -0.9, 0.35], nrm: [1, 0, 0], twist: -0.45, lean: 0.10, crouch: 0.06, stance: 0.26, lgrip: 0, head: 0.12, fist: 1, shout: 0.26 },
-  raise:   { adur: 1.75, R: [0.18, 1.86, 0.18], L: [-0.24, 1.00, 0.10], dir: [0.1, 0.95, 0.2], nrm: [1, 0, 0], twist: 0.1, lean: 0.04, crouch: 0.02, stance: 0.26, lgrip: 0, head: 0.3, shout: 0.18, dur: 1.3 },
+  raise:   { adur: 1.75, R: [0.28, 2.06, 0.10], L: [-0.24, 1.00, 0.10], dir: [0.30, 0.75, -0.60], nrm: [1, 0, 0], twist: 0.1, lean: 0.04, crouch: 0.02, stance: 0.26, lgrip: 0, head: 0.3, shout: 0.18, dur: 1.3 },
   calm:    { adur: 1.25, fist: 0.8, R: [0.27, 0.86, 0.14], L: [-0.20, 0.92, 0.10], dir: [0.1, -0.6, 0.8], nrm: [1, 0, 0], twist: 0.05, lean: 0.08, crouch: 0.02, stance: 0.20, lgrip: 0, head: -0.12, dur: 1.2 },
   // lost
   down:    { adur: 1.8, R: [0.26, 0.74, 0.02], L: [-0.24, 0.80, 0.02], dir: [0.05, -0.8, 0.6], nrm: [1, 0, 0], twist: 0, lean: 0.2, crouch: 0.02, stance: 0.16, lgrip: 0, head: -0.55 },
@@ -3510,9 +3517,9 @@ const REACT_ANIM = {
   // and the free hand on his hip with the elbow out.)
   raise: track([
     { u: 0.00, R: [0.24, 1.42, 0.30], L: [-0.25, 0.88, 0.07], dir: [0.12, 0.90, 0.42], nrm: [0, -0.4, 0.92], twist: 0.06, lean: 0.04, crouch: 0.02, stance: 0.26, lgrip: 0, head: 0.15 },
-    { u: 0.30, R: [0.20, 2.16, 0.10], L: [-0.25, 0.87, 0.06], dir: [0.04, 0.99, 0.10], nrm: [0, -0.1, 1], twist: 0.04, lean: -0.02, crouch: 0.01, stance: 0.26, lgrip: 0, head: 0.30 },
-    { u: 0.65, R: [0.24, 2.15, 0.10], L: [-0.25, 0.87, 0.06], dir: [0.22, 0.97, 0.08], nrm: [-0.2, -0.1, 0.97], twist: 0.08, lean: -0.02, crouch: 0.01, stance: 0.26, lgrip: 0, head: 0.30 },
-    { u: 1.00, R: [0.17, 2.16, 0.10], L: [-0.25, 0.87, 0.06], dir: [-0.10, 0.99, 0.10], nrm: [0.1, -0.1, 0.99], twist: 0.02, lean: -0.02, crouch: 0.01, stance: 0.26, lgrip: 0, head: 0.28 },
+    { u: 0.30, R: [0.28, 2.08, 0.10], L: [-0.25, 0.87, 0.06], dir: [0.30, 0.75, -0.60], nrm: [1, 0, 0], twist: 0.04, lean: -0.02, crouch: 0.01, stance: 0.26, lgrip: 0, head: 0.30 },
+    { u: 0.65, R: [0.36, 2.06, 0.10], L: [-0.25, 0.87, 0.06], dir: [0.38, 0.72, -0.58], nrm: [1, 0, 0], twist: 0.08, lean: -0.02, crouch: 0.01, stance: 0.26, lgrip: 0, head: 0.30 },
+    { u: 1.00, R: [0.24, 2.08, 0.10], L: [-0.25, 0.87, 0.06], dir: [0.24, 0.78, -0.58], nrm: [1, 0, 0], twist: 0.02, lean: -0.02, crouch: 0.01, stance: 0.26, lgrip: 0, head: 0.28 },
     { u: 1.35, R: [0.25, 1.46, 0.28], L: [-0.25, 0.88, 0.07], dir: [0.20, 0.62, 0.75], nrm: [1, 0, 0], twist: 0.04, lean: 0.05, crouch: 0.02, stance: 0.26, lgrip: 0, head: 0.10 },
     { u: 1.65, ...HANG, L: [-0.23, 0.92, 0.10], twist: 0, lean: 0.08, crouch: 0.02, stance: 0.24, lgrip: 0, head: 0.00 },
   ]),

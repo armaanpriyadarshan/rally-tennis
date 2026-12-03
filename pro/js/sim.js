@@ -55,7 +55,8 @@ const PF_EARLY = 0.07, PF_LATE = 0.10;
 // off-centre hits scaled from k0 / m0 (Q 0) to k1 / m1 (Q 1); its first serve's scatter `srv` of its calibration. Each level can make him strike
 // cleaner (DIFFICULTY cpuQ, added to his Q) and keep more of it in a rally ball (cpuHold): at Tour he has to stand up to a person
 // who times nearly every ball Perfect (he said "the bot should win like 45-50% of points ... through like skill and tactics and
-// hitting": a stand-in timing as he does, a few ms off, won 62% of points; now 52-55%).
+// hitting": a stand-in timing as he does, a few ms off, won 62% of points; then 52-55%, with his Perfect first serves going in 85%.
+// With his serve going in as often as his man's did (2026-12-03) it won 44-45%: cpuQ 0.08 -> 0.03, cpuHold 0.7 -> 0.6, 46-51%).
 export const CPU_HIT = { q0: 0.76, q1: 0.86, qSd: 0.1, hold: 0.55, line: { attack: 1, pass: 1, neutral: 0.5, return: 0.35, defend: 0, net: 0 }, lx: 0.6, lz: 1.1, k0: 1.3, k1: 0.55, m0: 1.4, m1: 0.6, srv: 0.8 };
 export const TUNE = {
   sigEl: 0.0085, sigAz: 0.0200, sigV: 0.031,      // launch scatter of a neutral rally ball
@@ -830,9 +831,15 @@ export class Match {
     }
     st.hit = true;
     const spec = serveSpec(prof, type, first, it.pace == null ? 1 : it.pace, rng);
-    // A Perfect serve (inside half the window) is near-perfect too (he said "the perfect shots should be like almost perfect,
-    // especially serves"): to the line it was aimed along - the T or wide - deep in the box, 6% harder, a fifth of the scatter
+    // A Perfect serve (inside a third of the window) is near-perfect too (he said "the perfect shots should be like almost perfect,
+    // especially serves"): to the line it was aimed along - the T or wide - deep in the box, 6% harder, 0.6 of the scatter (a second
+    // serve a third: Perfect, it is all but sure)
     // (which otherwise keeps each man's first serves going in as often as his do). A person's only.
+    // His first serves go in by how well his man served (he said "make sure the first serve percetanges are accurate, espeically
+    // according to how good my player serves ... im noticing so many faults now"): Perfect about 6 points more often than his man's
+    // (it was 82-93% for every man, Medvedev's as Nadal's: a third of the scatter), clean about 5 fewer, and off the moment it costs by
+    // degrees - 50 ms late 12 points, 130 ms 30. (It fell off a cliff past the window: 60 ms late went in 28-39%, 90 ms 17-23%, the
+    // scatter up to 2.4 times and a ball met low pulled hard into the net.)
     const swin = this.timingWindow[p.i], pf = !st.auto ? 1 - clamp((Math.abs(tim) - swin * 0.35) / Math.max(0.005, swin * 0.35), 0, 1) : 0;   // (a Perfect serve inside a third of the window, not half: 12 ms either way at Tour)
     let stx = it.tx, stz = it.tz;
     if (pf > 0) { const ax = Math.abs(stx), dz = Math.abs(stz), sg = Math.sign(stx) || 1;
@@ -857,8 +864,8 @@ export class Match {
     // (and on top of its calibration, a little less: the toss met a hundredth off and its tiredness and mood (mind.js errK, here at half
     // strength) took Djokovic's first serves in from his 69% to 52-57% against a strong player; at CPU_HIT.srv and half the mood, 69%;
     // the second serve at half the mood only)
-    const kq = (first ? cal.k1 : cal.k2) * lerp(2.4, 1, q) * (st.auto ? this.press(p) : (it.sigma || 1)) * (st.auto ? Math.max(1, this.diffScale[p.i]) : this.diffScale[p.i]) * (spec.sig || 1) * (1 - 0.65 * pf) * (st.auto ? (first ? CPU_HIT.srv : 1) * Math.sqrt(this.minds[p.i].errK(this.isCpu(p.i))) : this.minds[p.i].errK(this.isCpu(p.i)));
-    const el = sol.el + rng.g() * SERVE_SIG.el * kq - (dy < -0.12 ? (-dy - 0.12) * 0.12 : 0);
+    const kq = (first ? cal.k1 : cal.k2) * lerp(1.7, 1, q) * (st.auto ? this.press(p) : (it.sigma || 1)) * (st.auto ? Math.max(1, this.diffScale[p.i]) : this.diffScale[p.i]) * (spec.sig || 1) * (1 - (first ? 0.4 : 0.65) * pf) * (st.auto ? (first ? CPU_HIT.srv : 1) * Math.sqrt(this.minds[p.i].errK(this.isCpu(p.i))) : this.minds[p.i].errK(this.isCpu(p.i)));
+    const el = sol.el + rng.g() * SERVE_SIG.el * kq - (dy < -0.12 ? (-dy - 0.12) * 0.04 : 0);
     const az = sol.az + rng.g() * SERVE_SIG.az * kq;
     const v = sol.speed * (1 + rng.g() * SERVE_SIG.v * kq);
     fire(b, p0, v, el, az, top * (1 + rng.g() * 0.06), side * (1 + rng.g() * 0.08));

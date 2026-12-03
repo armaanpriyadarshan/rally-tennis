@@ -1996,3 +1996,25 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   net, the legs splayed in a sideways skate. With it: he turns, runs with crossover steps, and lunges into the ball.
 - Limits now: few fast runs in practice footage (most clips are under 3.5 m/s); depth from a camera behind is the weakest axis.
   Dev view: `dev.html?fw=<clip>` plays one clip, `dev.html?fw=mm&path=wide|shuffle|short|back` the matcher on a scripted path.
+
+## 2026-12-03: his first serves in as often as his man's; the racket held up after a point
+
+- He said "make sure the first serve percetanges are accurate, espeically according to how good my player serves ... im noticing so
+  many faults now ... even like when i time it perfectly". Measured through the match's own serve code at Tour (each man, first
+  serves at a fixed press time, aimed as the keys aim): Perfect went in 82-93% for every man, Medvedev's as Nadal's (a third of the
+  calibrated scatter), and past the window it fell off a cliff - 60 ms late 28-39%, 90 ms 17-23%, 130 ms 8-12% - the scatter up to 2.4
+  times and a ball met low (dy) pulled hard into the net. His Dec 2 log has his serve presses 1.09-1.17 s after the toss every time,
+  by rhythm, while the moment moves some ±60 ms with the toss's height (varied since 1098ecc): many land past the window, with no
+  label (a serve shows only Perfect or Mistimed). Now (sim.js resolveServe): Perfect 0.6 of the scatter on a first serve (a third on a
+  second, all but sure), the scatter at most 1.7 times off the moment, a ball met low pulled down a third as much. First serves in at
+  Tour, real -> Perfect / clean / 50 ms late / 130 ms late: Sinner 63 -> 67/55/48/35, Djokovic 69 -> 75/65/58/34, Medvedev 58 ->
+  65/53/45/39, Nadal 73 -> 72/67/61/38, Federer 68 -> 78/61/53/32; second serves 83-95% (theirs 87-94%).
+  (Tried and dropped: allowing 45 ms for the screen's and keyboard's delay. His groundstroke presses reach the game a median 4 ms
+  after the ring closes, so on the serve ring he would have been 45 ms early.)
+- Balance at Tour against the stand-in timing as he does (classicbot sig=0.01 late=-0.08, Sinner v Djokovic, 600 points a seed): his
+  Perfect serve no longer free points, it won 44-45% (was 52-55%); the computer's Tour bonus cpuQ 0.08 -> 0.03, cpuHold 0.7 -> 0.6:
+  46-51% (with none at all, 46-51% too; runs of 600 points vary ±3). An average player (sig=0.05): Tour 32%, Challenger 57%.
+- The racket held up after a point ('raise': Djokovic, Alcaraz, del Potro, Monfils, Kuerten...): it stood straight up out of his fist,
+  the wrist bent back seventy degrees (he said "the hand is really weirdly turned when the player holds up just the racket to
+  celebrate"). The racket arm is now held as the arms-up celebration holds both (figure.js upKs: the arm turned so the fist faces
+  in, the elbow its hinge's way, the racket within 30 degrees of the handle's line in the fist, leaning back over his shoulder).
