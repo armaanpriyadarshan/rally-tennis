@@ -85,7 +85,7 @@ export class Game {
     if (oF) { p1.speed *= 1 + 0.025 * oF; p1.react *= 1 - 0.03 * oF; for (const k of ['s1Kmh', 's1Max', 's2Kmh', 'fhKmh', 'bhKmh']) p1[k] *= 1 + 0.015 * oF; }
     const m = this.match = new Match({ env, format: cfg.format || (T && T.bestOf === 5 ? 'slam5' : 'atp3'), refBestOf: T ? T.bestOf : null, p0, p1, seed: cfg.seed, firstServer: cfg.firstServer == null ? (Math.random() < 0.5 ? 0 : 1) : cfg.firstServer, pace: cfg.pace == null ? 1 : cfg.pace, quick: cfg.quick !== false });
     m.bounds = A.bounds;
-    if (!cfg.demo && !cfg.online) m.diffScale[1] = D.err * Math.exp(-0.35 * oF);
+    if (!cfg.demo && !cfg.online) { m.diffScale[1] = D.err * Math.exp(-0.35 * oF); m.cpuQ[1] = D.cpuQ || 0; if (D.cpuHold != null) m.cpuHold[1] = D.cpuHold; }
     this.human = cfg.demo ? null : new Human(this);
     if (this.human) { m.strikeK = [D.strike || 1, 1]; m.timingWindow[0] = D.window; m.diffScale[0] = D.aid; m.cleanK[0] = D.clean == null ? 1 : D.clean; m.mercy[0] = D.mercy == null ? 1 : D.mercy; m.aimSafe[0] = D.aimSafe; this.human.safe = D.safe; this.human.srvSafe = D.srvSafe; }
     m.ctl = [this.human || new AI(), new AI()];

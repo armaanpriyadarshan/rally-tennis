@@ -1948,3 +1948,19 @@ still in the air, both in a stroke's finish, for two or three frames.
   of a second (he said "after a late hit the ring should bloom back out in red"); and its colour is a spectrum by the time to the
   moment (he said "it might be worth adjusting the color of the ring so its a spectrum"): white while the ball is far off, warming to
   yellow, the game's lime through the window and brightest on the moment, orange then red as the press gets late (app.js ringColour).
+- Balance at Tour for a player who times nearly every ball Perfect (he said "the bot should win like 45-50% of points btw through
+  like skill and tactics and hitting and orchestrating the point"). His own matches on the local build: his presses a median 4 ms off
+  the moment (p10 -7, p90 +20 ms), almost every shot Perfect; he won 70% of 27 points, 12 winners and 5 aces. A stand-in timing as he
+  does (classicbot sig=0.01 late=-0.08, 99% Perfect) won 62% against Djokovic. Three changes, measured over three 300-point seeds
+  (classicbot bal=1 prints serve, return and point-ending shares against the tour's):
+  - The computer goes for every ball its arm can reach (ai.js makePlan: it gave up 0.1 m short of its reach; the person's legs keep
+    the old margin). Serves passing it 2.4 m wide were aces 59% of the time; the person's were 4%. Stand-in 62% -> 56%.
+  - At Tour it strikes cleaner and keeps more of it in a rally ball (DIFFICULTY.tour cpuQ +0.08 on its quality Q, cpuHold 0.7 of its
+    pace held back at the least, was 0.55). Tried first and dropped: no attacking off a fast ball (it missed 20% of attacks off balls
+    coming at it over 52 km/h) - the stand-in's winners rose from 29% to 38% of its points, off the neutral balls it got instead.
+  - Its first serve's scatter at 0.8 of its calibration (CPU_HIT.srv), its mood and tiredness at half strength on both serves:
+    Djokovic's first serves in 52-57% -> 69-73% (his own 69%), double faults 2-4% (were 5-7%).
+  Now the stand-in wins 52-55% against Djokovic (Nadal), 53% against Sinner (Alcaraz); the computer wins 61-67% on its serve (tour 64%),
+  winners and aces 43% of its points. What is left lopsided is the person's serve: the stand-in's Perfect first serves go in 85% at
+  ~200 km/h and ace 14-29% of service points (tour: 63% in, aces 9%) - his side, left as it is.
+  An average player (the old stand-in, sig=0.05) wins 30% at Tour (was 37%), 63% at Challenger (was 66%).

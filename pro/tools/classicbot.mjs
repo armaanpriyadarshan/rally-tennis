@@ -4,7 +4,7 @@
 //   node tools/classicbot.mjs [points=300] [diff=1] [assist=2] [sig=0.05] [early=0] [p0=Federer] [p1=Nadal]
 // early=0.3 presses that much sooner than the ball arrives (a player who hits Space as the ball bounces).
 // late=0.05 presses that long after the ball has reached him (late=-0.05: just before).
-import { Match, STEP, TIMING } from '../js/sim.js';
+import { Match, STEP, TIMING, CPU_HIT, TUNE } from '../js/sim.js';
 import { AI } from '../js/ai.js';
 import { Human } from '../js/human.js';
 import { makeRng, predict as predictB } from '../js/physics.js';
@@ -12,6 +12,8 @@ import { PLAYERS, profileFor, DIFFICULTY, playerByName } from '../js/data.js';
 
 const a = Object.fromEntries(process.argv.slice(2).map(x => x.split('=')));
 globalThis.__noPlan = !!a.noplan;
+for (const [k, v] of Object.entries(a)) if (k.startsWith("g.")) globalThis["__" + k.slice(2)] = +v;
+for (const [k, v] of Object.entries(a)) { if (k.startsWith("c.")) { const [t, u] = k.slice(2).split("."); if (u) CPU_HIT[t][u] = +v; else CPU_HIT[t] = +v; } if (k.startsWith("t.")) TUNE[k.slice(2)] = +v; }   // (c.KEY=v / c.line.attack=v: CPU_HIT; t.KEY=v: TUNE)   // (g.NAME=v: an experiment knob, read as globalThis.__NAME)
 const N = +(a.points || 300), D = DIFFICULTY[+(a.diff ?? 1)], sig = +(a.sig || 0.05), rng = makeRng(17).u;
 const gauss = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
 const keys = new Set(); let pressed = new Set();
@@ -20,8 +22,8 @@ const game = { input, opts: { controls: 'classic', assist: +(a.assist ?? 2), mar
 const H = new Human(game); H.safe = D.safe; H.srvSafe = D.srvSafe;
 const P0 = playerByName(a.p0 || 'Federer'), P1 = playerByName(a.p1 || 'Nadal');
 const { envFor, TOURNAMENTS } = await import('../js/data.js'); const VT = a.ven ? TOURNAMENTS.find(t => t.key === a.ven) : null;
-const m = new Match({ env: VT ? envFor(VT, 'day', makeRng(+(a.wseed || 3)).u) : { surface: a.surface || 'hard' }, format: 'slam5', p0: profileFor(P0.id, VT ? VT.surface : a.surface || 'hard', VT && VT.key, { own: true }), p1: profileFor(P1.id, VT ? VT.surface : a.surface || 'hard', VT && VT.key), seed: +(a.seed || 5), firstServer: 0, pace: 0.05, quick: true, logShots: !!(a.fh || a.easy || a.pf || a.cpuerr || a.punish || a.ret) });
-{ const q = m.players[1].prof; if (!a.noD) { q.speed *= D.speed; q.react *= D.react; for (const k of ['s1Kmh', 's1Max', 's2Kmh', 'fhKmh', 'bhKmh']) q[k] *= D.pace; } } m.diffScale[1] = D.err;   /* (the level's opponent as the game makes him, game.js start) */ m.diffScale[0] = D.aid; m.cleanK[0] = D.clean == null ? 1 : D.clean; m.mercy[0] = D.mercy == null ? 1 : D.mercy; m.timingWindow[0] = D.window; m.aimSafe[0] = D.aimSafe;
+const m = new Match({ env: VT ? envFor(VT, 'day', makeRng(+(a.wseed || 3)).u) : { surface: a.surface || 'hard' }, format: 'slam5', p0: profileFor(P0.id, VT ? VT.surface : a.surface || 'hard', VT && VT.key, { own: true }), p1: profileFor(P1.id, VT ? VT.surface : a.surface || 'hard', VT && VT.key), seed: +(a.seed || 5), firstServer: 0, pace: 0.05, quick: true, logShots: !!(a.fh || a.easy || a.pf || a.cpuerr || a.punish || a.ret || a.bal) });
+{ const q = m.players[1].prof; if (!a.noD) { q.speed *= D.speed; q.react *= D.react; for (const k of ['s1Kmh', 's1Max', 's2Kmh', 'fhKmh', 'bhKmh']) q[k] *= D.pace; } } m.diffScale[1] = D.err; m.cpuQ[1] = D.cpuQ || 0; if (D.cpuHold != null) m.cpuHold[1] = D.cpuHold;   /* (the level's opponent as the game makes him, game.js start) */ m.diffScale[0] = D.aid; m.cleanK[0] = D.clean == null ? 1 : D.clean; m.mercy[0] = D.mercy == null ? 1 : D.mercy; m.timingWindow[0] = D.window; m.aimSafe[0] = D.aimSafe;
 let plan = null, srvAt = null, lastInc = null; const kinds = {}, hts = [], hsp = []; let netYs = []; let whiffs = 0, passedIn = 0, passedAll = 0, closest = 9, ownSide = 0, lastHitEv = null, firstB = false;
 process.on('exit', () => { netYs.sort((a, b) => a - b); if (netYs.length) console.log('rally balls into the net:', netYs.length, 'hit the net at height m: p10', netYs[Math.floor(netYs.length * 0.1)].toFixed(2), 'median', netYs[netYs.length >> 1].toFixed(2), 'p90', netYs[Math.floor(netYs.length * 0.9)].toFixed(2)); });
 process.on('exit', () => console.log('struck balls whose first bounce was on the hitter\'s own side:', ownSide));
@@ -80,6 +82,14 @@ while (pts.length < N && g++ < 4e8) {
   // (body serves: what the returner was doing as an ace went by him)
   if (a.srvbody && m.phase === 'live' && m.ball.isServe && m.ball.lastHit === 0) { const P = m.players[1], pl = m.ctl[1].plan, b = m.ball, d = Math.hypot(b.x - P.x, b.z - P.z); if (b.bounces >= 1 && (globalThis.__sbd == null || d < globalThis.__sbd.d)) globalThis.__sbd = { d: +d.toFixed(2), lat: +Math.abs(b.x - P.x).toFixed(2), y: +b.y.toFixed(2), plan: pl ? (pl.leave ? 'leave' : 'tc ' + (pl.tc - m.t).toFixed(2) + ' S ' + (pl.S ? (pl.S.x - P.x).toFixed(2) + ',' + (pl.S.z - P.z).toFixed(2) : '-') + ' wing ' + pl.wing + ' hit ' + pl.hit) : 'none', stroke: P.stroke ? P.stroke.kind + (P.stroke.tc != null ? ' swung' : ' prep') + (P.stroke.done ? ' done' : '') + (P.stroke.waiting ? ' wait' : '') : 'none', pz: +P.z.toFixed(2), bz: +b.z.toFixed(2) }; }
   if (m.events.length) for (const e of m.events) { if (e.type === 'point' && a.srvbody && e.why === 'ace' && e.server === 0 && globalThis.__sbd) { (globalThis.__aces || (globalThis.__aces = [])).push(globalThis.__sbd); } if (e.type === 'point' || e.type === 'hit' && e.who === 1) globalThis.__sbd = null; }
+  // bal=1: every serve, either way: how far it passes the returner sideways, how fast, and what came of it
+  if (a.bal && m.events.length) for (const e of m.events) { const SV = globalThis.__sv || (globalThis.__sv = []);
+    if (e.type === 'hit' && e.kind === 'serve' && m.incoming && m.incoming.path) { const R = m.players[1 - e.who], path = m.incoming.path; let x = null;
+      for (let q = 0; q + 3 < path.length; q += 4) if ((path[q + 2] - R.z) * Math.sign(R.z) >= 0 && path[q + 1] < 2.6) { x = path[q]; break; }
+      SV.push({ who: e.who, kmh: e.speed * 3.6, lat: x == null ? null : Math.abs(x - R.x), rz: Math.abs(R.z), first: m.score.serveNum === 1, out: null }); }
+    else if (e.type === 'hit' && SV.length && SV[SV.length - 1].out == null) SV[SV.length - 1].out = e.who === SV[SV.length - 1].who ? 'in play' : 'returned';
+    else if (e.type === 'fault' && SV.length && SV[SV.length - 1].out == null) SV[SV.length - 1].out = 'fault';
+    else if (e.type === 'point' && SV.length) { const L = SV[SV.length - 1]; if (L.out == null) L.out = e.why === 'ace' ? 'ace' : e.why === 'doubleFault' ? 'fault' : 'unreturned'; else if (L.out === 'returned' && e.rally === 2 && e.winner === L.who) L.out = 'return missed'; } }
   if (a.punish && m.events.length) for (const e of m.events) if (e.type === 'hit' && e.who === 1 && e.kind === 'serve' && m.incoming && m.incoming.path) { const P = m.players[0], path = m.incoming.path; let hit = null;
       for (let q = 0; q + 3 < path.length; q += 4) if ((path[q + 2] - P.z) * Math.sign(P.z) >= 0 && path[q + 1] < 2.2) { hit = { x: path[q], t: path[q + 3] }; break; }
       if (hit) (globalThis.__srvG || (globalThis.__srvG = [])).push({ d: Math.abs(hit.x - P.x), t: hit.t, react: P.prof.react, speed: P.prof.speed, pz: Math.abs(P.z), first: m.score.serveNum === 1, pt: m.history.length }); }
@@ -176,3 +186,26 @@ if (a.fh) for (const who of [0, 1]) for (const wing of ['fh', 'bh']) { const L =
   if (!L.length) continue; const av = f => (L.reduce((t, s) => t + f(s), 0) / L.length), md = f => { const v = L.map(f).filter(x => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
   console.log(`${who === 0 ? 'you ' : 'cpu '} ${(who === 0 ? P0 : P1).facts.name.padEnd(9)} ${wing} n ${String(L.length).padStart(4)}  ${av(s => s.kmh).toFixed(0)} km/h  ${av(s => s.top).toFixed(0)} rpm  clears ${md(s => s.clear).toFixed(2)} m  lands ${md(s => 11.885 - Math.abs(s.land.z)).toFixed(2)} m from the line`);
   if (a.fh === '2') for (const k of ['drive', 'flat', 'loop']) { const K = L.filter(s => s.kind === k); if (K.length) console.log(`      ${k.padEnd(5)} n ${String(K.length).padStart(4)}  ${(K.reduce((t, s) => t + s.kmh, 0) / K.length).toFixed(0)} km/h  ${(K.reduce((t, s) => t + s.top, 0) / K.length).toFixed(0)} rpm  clears ${(K.map(s => s.clear).sort((x, y) => x - y)[K.length >> 1]).toFixed(2)}  weak ${(K.reduce((t, s) => t + (s.weak || 0), 0) / K.length).toFixed(2)}  h ${(K.reduce((t, s) => t + s.h, 0) / K.length).toFixed(2)}`); } }
+// bal=1: the balance of a match against the targets (men's hard court, Match Charting Project: server wins 64%, 1st in 63% won 73%,
+// 2nd won 51%, aces 9%, unreturned about 28% of serves in; points end 22% winner, 29% forced error, 32% unforced, rest aces/DFs)
+if (a.bal) { const H = m.history, P = x => (100 * x).toFixed(0).padStart(3) + '%';
+  for (const s of [0, 1]) { const S = H.filter(p => p.server === s), F = S.filter(p => p.serveNum === 1), T = S.filter(p => p.serveNum === 2), won = L => L.filter(p => p.winner === s).length / Math.max(1, L.length);
+    const inPlay = S.filter(p => p.why !== 'doubleFault'), unret = inPlay.filter(p => p.winner === s && (p.rally <= 1 || p.rally === 2 && p.lastHitter === 1 - s)).length;
+    console.log(`BAL ${s ? 'cpu' : 'you'} serving n ${String(S.length).padStart(3)}: won ${P(won(S))} | 1st-serve points ${P(F.length / Math.max(1, S.length))} won ${P(won(F))} | 2nd won ${P(won(T))} | aces ${P(S.filter(p => p.why === 'ace').length / Math.max(1, S.length))} DF ${P(S.filter(p => p.why === 'doubleFault').length / Math.max(1, S.length))} | unreturned ${P(unret / Math.max(1, inPlay.length))} | serve+1 (rally 2-3) won ${P(won(S.filter(p => p.rally >= 2 && p.rally <= 3)))} longer ${P(won(S.filter(p => p.rally >= 4)))}`); }
+  for (const w of [0, 1]) { const W = H.filter(p => p.winner === w), k = c => P(W.filter(c).length / Math.max(1, W.length));
+    console.log(`BAL ${w ? 'cpu' : 'you'} won ${String(W.length).padStart(3)}: by own winner ${k(p => p.why === 'winner')} ace ${k(p => p.why === 'ace')} | other's forced error ${k(p => p.cls === 'forced')} unforced ${k(p => p.cls === 'unforced')} DF ${k(p => p.why === 'doubleFault')} | rally p50 ${(W.map(p => p.rally).sort((x, y) => x - y)[W.length >> 1] || 0)}`); }
+  const R = [[1, 3], [4, 6], [7, 9], [10, 99]].map(([lo, hi]) => { const L = H.filter(p => p.rally >= lo && p.rally <= hi); return `${lo}-${hi < 99 ? hi : '+'}: ${P(L.length / H.length)} you win ${P(L.filter(p => p.winner === 0).length / Math.max(1, L.length))}`; });
+  console.log('BAL rally length', R.join(' | '));
+  const SV = (globalThis.__sv || []).filter(v => v.out !== 'fault' && v.out != null);
+  for (const w of [0, 1]) for (const f of [true, false]) { const L = SV.filter(v => v.who === w && v.first === f), md = g => { const v = L.map(g).filter(x => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1].toFixed(2) : '-'; }, c = k => P(L.filter(v => v.out === k).length / Math.max(1, L.length));
+    if (!L.length) continue;
+    const by = [[0, 1.2], [1.2, 1.8], [1.8, 2.4], [2.4, 9]].map(([lo, hi]) => { const B = L.filter(v => v.lat != null && v.lat >= lo && v.lat < hi); return `${lo}-${hi}: n ${B.length} ace ${P(B.filter(v => v.out === 'ace').length / Math.max(1, B.length))} back ${P(B.filter(v => v.out === 'returned' || v.out === 'in play').length / Math.max(1, B.length))}`; });
+    console.log(`BAL ${w ? 'cpu' : 'you'} ${f ? '1st' : '2nd'} serves in n ${String(L.length).padStart(3)} km/h ${md(v => v.kmh)} passes returner p50 ${md(v => v.lat)} (stands ${md(v => v.rz)} m back) | ace ${c('ace')} not touched/missed ${c('unreturned')} return missed ${c('return missed')} | by sideways ${by.join(' | ')}`); } }
+// bal=1 too: returns that went in, either way: how hard, how deep, and what the server did with the next ball
+if (a.bal) { const L = m.shotLog || [], H2 = m.history, P = x => (100 * x).toFixed(0).padStart(3) + '%';
+    for (const w of [0, 1]) { const RR = []; for (let k = 1; k < L.length; k++) { const r = L[k]; if (r.who !== w || !r.ret || !r.land || Math.abs(r.land.z) > 11.885 || Math.abs(r.land.x) > 4.115 || (r.clear != null && r.clear < 0)) continue;
+        const nx = L[k + 1] && L[k + 1].pt === r.pt && L[k + 1].who !== w ? L[k + 1] : null, pt = H2[r.pt]; RR.push({ kmh: r.kmh, deep: 11.885 - Math.abs(r.land.z), q: r.q, weak: r.weak, nxKmh: nx ? nx.kmh : null, nxState: nx ? nx.state : null, won: pt ? pt.winner === w : null }); }
+      const md = g => { const v = RR.map(g).filter(x => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1].toFixed(2) : '-'; }, c = f => P(RR.filter(f).length / Math.max(1, RR.length));
+      console.log(`BAL ${w ? 'cpu' : 'you'} returns in n ${String(RR.length).padStart(3)}: km/h p50 ${md(o => o.kmh)} lands p50 ${md(o => o.deep)} m in, deep (<3 m) ${c(o => o.deep < 3)} short (>6.4 m) ${c(o => o.deep > 6.4)} | weak p50 ${md(o => o.weak)} | the server's next ball km/h ${md(o => o.nxKmh)} attack ${c(o => o.nxState === 'attack')} | returner won ${c(o => o.won)}`); } }
+// dump=<file>: every shot and every point, as JSON, for analysis elsewhere
+if (a.dump) { const fs = await import('node:fs'); fs.writeFileSync(a.dump, JSON.stringify({ shots: m.shotLog || [], points: m.history.map(p => ({ ...p })) })); }

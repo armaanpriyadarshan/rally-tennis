@@ -52,8 +52,11 @@ const PF_EARLY = 0.07, PF_LATE = 0.10;
 // The computer's groundstroke quality (see the shot, below): his Q from q0 (consistency 0) to q1 (1), spread qSd; a rally ball's pace
 // held back to `hold` of it; how far toward the lines he goes, by the state of the rally (to lx inside the side line, lz inside the
 // baseline: a person's best-struck ball goes to 0.3 and 0.75); the spread and the
-// off-centre hits scaled from k0 / m0 (Q 0) to k1 / m1 (Q 1).
-export const CPU_HIT = { q0: 0.76, q1: 0.86, qSd: 0.1, hold: 0.55, line: { attack: 1, pass: 1, neutral: 0.5, return: 0.35, defend: 0, net: 0 }, lx: 0.6, lz: 1.1, k0: 1.3, k1: 0.55, m0: 1.4, m1: 0.6 };
+// off-centre hits scaled from k0 / m0 (Q 0) to k1 / m1 (Q 1); its first serve's scatter `srv` of its calibration. Each level can make him strike
+// cleaner (DIFFICULTY cpuQ, added to his Q) and keep more of it in a rally ball (cpuHold): at Tour he has to stand up to a person
+// who times nearly every ball Perfect (he said "the bot should win like 45-50% of points ... through like skill and tactics and
+// hitting": a stand-in timing as he does, a few ms off, won 62% of points; now 52-55%).
+export const CPU_HIT = { q0: 0.76, q1: 0.86, qSd: 0.1, hold: 0.55, line: { attack: 1, pass: 1, neutral: 0.5, return: 0.35, defend: 0, net: 0 }, lx: 0.6, lz: 1.1, k0: 1.3, k1: 0.55, m0: 1.4, m1: 0.6, srv: 0.8 };
 export const TUNE = {
   sigEl: 0.0085, sigAz: 0.0200, sigV: 0.031,      // launch scatter of a neutral rally ball
   mis0: 0.018, misD: 0.070,                       // chance of a mistimed hit: base, and per unit of difficulty
@@ -160,6 +163,7 @@ export class Match {
     this.calib = [calibrateServe(this.players[0].prof, this.env), calibrateServe(this.players[1].prof, this.env)];
     this.assist = o.assist == null ? 1 : o.assist;   // human footwork help: 0 none, 1 magnet, 2 full auto
     this.diffScale = [1, 1];                         // error multipliers (difficulty)
+    this.cpuQ = [0, 0]; this.cpuHold = [null, null];           // the level's computer: how much cleaner it strikes, how much of that a rally ball keeps (data.js DIFFICULTY)
     this.cleanK = [1, 1]; this.mercy = [1, 1];                            // how much of a swing's spread a cleanly timed ball still gets (human only)
     this.aimSafe = [0, 0];                           // how much of the miss ring a human's target is kept inside the lines (0 none, 1 all of it)
     this.timingWindow = [0.03, 0.03];                // how far off the ideal moment a human's release can be and still count as clean (s)
@@ -850,7 +854,10 @@ export class Match {
     // (the computer's serve goes in as often as its man's did, never more: calibrated to his first serves in, it was then given the
     // level's steadier hand too, 0.53 at Tour, and went in 80-95% of the time - he said "first serve percentages lowk be crazy high for
     // the computer"; the easier levels still make it wilder)
-    const kq = (first ? cal.k1 : cal.k2) * lerp(2.4, 1, q) * (st.auto ? this.press(p) : (it.sigma || 1)) * (st.auto ? Math.max(1, this.diffScale[p.i]) : this.diffScale[p.i]) * (spec.sig || 1) * (1 - 0.65 * pf) * this.minds[p.i].errK(this.isCpu(p.i));
+    // (and on top of its calibration, a little less: the toss met a hundredth off and its tiredness and mood (mind.js errK, here at half
+    // strength) took Djokovic's first serves in from his 69% to 52-57% against a strong player; at CPU_HIT.srv and half the mood, 69%;
+    // the second serve at half the mood only)
+    const kq = (first ? cal.k1 : cal.k2) * lerp(2.4, 1, q) * (st.auto ? this.press(p) : (it.sigma || 1)) * (st.auto ? Math.max(1, this.diffScale[p.i]) : this.diffScale[p.i]) * (spec.sig || 1) * (1 - 0.65 * pf) * (st.auto ? (first ? CPU_HIT.srv : 1) * Math.sqrt(this.minds[p.i].errK(this.isCpu(p.i))) : this.minds[p.i].errK(this.isCpu(p.i)));
     const el = sol.el + rng.g() * SERVE_SIG.el * kq - (dy < -0.12 ? (-dy - 0.12) * 0.12 : 0);
     const az = sol.az + rng.g() * SERVE_SIG.az * kq;
     const v = sol.speed * (1 + rng.g() * SERVE_SIG.v * kq);
@@ -998,10 +1005,10 @@ export class Match {
     // points). His Q is how cleanly he strikes it: by his consistency, give or take a tenth, less what the other man's ball did to his
     // timing and what this one does to him (stretched, jammed, dug out low, as a person's), more off a ball that sits up for him.
     let cpuS = st.auto && !volley && (kind === 'drive' || kind === 'flat' || kind === 'loop');
-    if (cpuS) { const tq = clamp(lerp(CPU_HIT.q0, CPU_HIT.q1, prof.cons) + rng.g() * CPU_HIT.qSd - clamp(Math.abs(aTim) / 0.07, 0, 1) * 0.3, 0.15, 1), dq = 1 - clamp(weak * 0.75 + jam * 0.3 + (h < 0.45 ? (0.45 - h) * 1.2 : 0), 0, 0.75);
+    if (cpuS) { const tq = clamp(lerp(CPU_HIT.q0, CPU_HIT.q1, prof.cons) + (this.cpuQ[p.i] || 0) + rng.g() * CPU_HIT.qSd - clamp(Math.abs(aTim) / 0.07, 0, 1) * 0.3, 0.15, 1), dq = 1 - clamp(weak * 0.75 + jam * 0.3 + (h < 0.45 ? (0.45 - h) * 1.2 : 0), 0, 0.75);
       Q = clamp(tq * dq + 0.15 * sitsUp, 0, 1); st.q = Q; }
     // (and how much of it goes into the pace is his plan for the shot: a rally ball held back, a ball to finish the point not)
-    const Qp = cpuS ? Q * lerp(CPU_HIT.hold, 1, clamp((power - 0.4) / 0.55, 0, 1)) : Q;
+    const Qp = cpuS ? Q * lerp(this.cpuHold[p.i] ?? CPU_HIT.hold, 1, clamp((power - 0.4) / 0.55, 0, 1)) : Q;
     let v, top, side = 0, minClear, sig = 1, mode = 'speed', el = 0;
     let tx = it.tx == null ? 0 : it.tx, tz = it.tz == null ? -p.sgn * 9 : it.tz;
     // on the easier levels the target is kept far enough inside the lines for this particular ball

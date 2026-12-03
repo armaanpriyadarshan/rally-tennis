@@ -203,7 +203,10 @@ export class AI {
     const v0 = Math.min(vmax, Math.hypot(p.vx, p.vz) * 0.5 + (p.burstOK ? 2.0 : 0));
     const tTop = (vmax - v0) / a, dTop = v0 * tTop + 0.5 * a * tTop * tTop;
     const cover = t => t <= 0 ? 0 : t < tTop ? v0 * t + 0.5 * a * t * t : dTop + (t - tTop) * vmax;
-    const lunge = reachFor(prof, (b.lastSpeed || 0) * 3.6, b.isServe) - REACH.ideal - 0.12;
+    // (the computer goes for any ball its arm can reach, as a person's swing does: it gave up 0.1 m short of its reach, and a serve that
+    // went 2.4 m wide of it was an ace 59% of the time where his went by the person 4% of the time; the person's own legs keep the
+    // old margin - their plan with this one set him off after serves he then could not reach)
+    const lunge = reachFor(prof, (b.lastSpeed || 0) * 3.6, b.isServe) - REACH.ideal - (this.eagerPre ? 0.12 : 0.02);
     const landT = land ? inc.t0 + land.t : -1;
     // a person's legs (the footwork the game does for him) take a ball out of the air whenever he is inside
     // the court and it comes at a height to volley, as the first game did; the computer volleys by its plan
