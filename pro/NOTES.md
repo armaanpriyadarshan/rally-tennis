@@ -2044,3 +2044,8 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   for half a second: the step of a man whose body was going over it, played on a body standing still. Now under a stroke the feet are
   no wider than half his height while he is not going anywhere (figure.js sepO, from 0.6 m/s, all of it standing); on the run the
   stance is the stroke's own. Filmed (TV angle and from the front), four backhand set-ups: widest 0.96 m, hips 0.80-0.91 m.
+- Injuries (he said "its weird that there are injuries that last like one tournament"): season.js counted the time out in
+  TOURNAMENTS[].week, which the calendar never had (only the month): NaN, so every injury - three weeks or a season's surgery - was over
+  by the next event. Each event's week of the year is now in season.js (WEEK, from the ATP calendar). And an injury keeps him out three
+  weeks at least, half as long again as the tour's medians (an illness about a week); a late withdrawal is an illness six times in ten.
+  Six simulated seasons: injuries keep a man out a median 2 events (p90 6), illnesses 1.

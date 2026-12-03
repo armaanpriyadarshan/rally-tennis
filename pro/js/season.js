@@ -219,9 +219,18 @@ function pickInjury(id, r) {
   if (own.length && r() < 0.5) part = own[Math.floor(r() * own.length)];
   else { let u = r() * PARTS.reduce((t, p) => t + p[1], 0); for (const p of PARTS) { u -= p[1]; if (u <= 0) { part = p[0]; break; } } part = part || 'back'; }
   const surgery = part !== 'illness' && r() < 0.06;
-  const days = surgery ? 45 + r() * 130 : (MED[part] || 15) * Math.exp(0.85 * gauss(r));
-  return { part, days: Math.max(4, Math.round(days)), surgery };
+  // (an injury keeps him out three weeks at the least, half as long again as the tour's own medians: by those, most were over in a week
+  // or two and cost him one event - he said "its weird that there are injuries that last like one tournament". An illness is a week or so.)
+  const days = surgery ? 45 + r() * 130 : part === 'illness' ? MED.illness * Math.exp(0.5 * gauss(r)) : 1.5 * (MED[part] || 15) * Math.exp(0.7 * gauss(r));
+  return { part, days: Math.max(part === 'illness' ? 4 : 21, Math.round(days)), surgery };
 }
+
+// The week of the year each event starts (the ATP calendar): how long an injury keeps a man out is counted in these. (TOURNAMENTS has
+// only the month; read as T.week, which it never had, every injury - three weeks or a season's surgery - was over by the next event.)
+const WEEK = { ao: 3, dal: 6, rot: 7, doh: 8, rio: 8, dub: 9, aca: 9, iw: 10, mia: 12, mc: 15, bar: 16, mun: 16, mad: 17, rom: 19, ham: 21, rg: 22,
+  hal: 25, que: 25, wim: 27, was: 31, can: 32, cin: 33, us: 35, tok: 39, bei: 39, sha: 40, bas: 43, vie: 43, par: 44, fin: 46 };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const weekOf = T => WEEK[T.key] ?? Math.max(0, MONTHS.indexOf(T.month)) * 4.35 + 2;
 
 // ---------- the season ----------
 const KEY = 'rallypro.season.v3';
@@ -250,10 +259,10 @@ export class Season {
   get done() { return this.ev >= TOURNAMENTS.length; }
   fit(id, ev = this.ev) { const j = this.inj[id]; return !j || j.back <= ev; }
   plays(id, T) { return id !== this.human && this.plan[id] && this.plan[id].includes(T.key) && this.fit(id); }
-  // the week's late withdrawals, once: a planned man pulls out with a niggle or an illness and misses just this event
+  // the week's late withdrawals, once: a planned man pulls out ill and misses just this event (an injury keeps him out longer: below)
   prepare() {
     const T = this.event; if (!T || this.ready === this.ev) return; this.ready = this.ev;
-    for (const id of this.field()) if (this.plays(id, T) && this.r() < 0.02 * injuryRisk(id)) { const j = pickInjury(id, this.r); j.days = Math.min(j.days, 9); this.hurt(id, j, 'withdrew'); }
+    for (const id of this.field()) if (this.plays(id, T) && this.r() < 0.02 * injuryRisk(id)) { const j = this.r() < 0.6 ? { part: 'illness', days: 4 + Math.round(this.r() * 5), surgery: false } : pickInjury(id, this.r); this.hurt(id, j, 'withdrew'); }
   }
   // who plays this week (the human too, unless he sits it out)
   entrants(T, withHuman = true) {
@@ -281,8 +290,8 @@ export class Season {
   }
   // a man hurt: out until the first event at least `days` later (by the weeks of the calendar)
   hurt(id, j, how) {
-    const T = TOURNAMENTS[this.ev] || TOURNAMENTS[TOURNAMENTS.length - 1], wk = T.week + j.days / 7;
-    let back = this.ev + 1; while (back < TOURNAMENTS.length && TOURNAMENTS[back].week < wk) back++;
+    const T = TOURNAMENTS[this.ev] || TOURNAMENTS[TOURNAMENTS.length - 1], wk = weekOf(T) + j.days / 7;
+    let back = this.ev + 1; while (back < TOURNAMENTS.length && weekOf(TOURNAMENTS[back]) < wk) back++;
     if (how === 'withdrew') back = Math.max(back, this.ev + 1);
     const cur = this.inj[id]; if (cur && cur.back >= back) return;
     this.inj[id] = { back, part: j.part, surgery: !!j.surgery, since: this.ev, how };
