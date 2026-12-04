@@ -2075,3 +2075,8 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   across the way he wants to go taken off at 30 m/s/s, let go of or reversed braked at 24 (from 6 m/s, stopped in 0.25 s; reversed
   and going back in 0.3 s), scaled by his own acceleration and tiredness. Filmed from the TV angle: runs, plants, turns, stops.
   Stand-in (classicbot, Auto legs): 47-49% (44-47% before).
+- Simulating a season (he said "when you sim seasons, your player doesnt have to play in every tournament make it realistic"): his
+  player now has a schedule drawn as every other man's is (data.js planSeason; season.js planHuman, its own random stream so the
+  others' plans are unchanged; given to a saved season on load), and an event simulated that is not on it is played without him, as
+  Skip. Events he enters and plays are his choice; the Finals go by the ranking. Six simulated seasons (Sinner, Nadal, Federer): 18-20
+  events each - every major, 8-9 of 9 Masters, 5-6 of 16 500s, the Finals.

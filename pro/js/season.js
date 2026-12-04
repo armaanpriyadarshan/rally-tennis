@@ -246,8 +246,14 @@ export class Season {
     // cold), who is hurt and until when (the event he is back for), and what has happened
     this.plan = {}; this.form = {}; this.inj = {}; this.news = []; this.ready = -1;
     { const r = rng(this.seed ^ 0x91a5); for (const p of PLAYERS) { this.plan[p.id] = p.id === humanId ? [] : [...planSeason(p.id, r)]; this.form[p.id] = 0.18 * gauss(r); } }
+    this.planHuman();
     this.base = this.baseOrder();
   }
+  // His own schedule, drawn as every other man's is (data.js planSeason: the majors, most Masters by how his game suits the surface,
+  // five to seven 500s): when an event is simulated it is played with him only if it is on it (he said "when you sim seasons, your
+  // player doesnt have to play in every tournament make it realistic"). An event he enters and plays himself is his to choose.
+  planHuman() { const h = this.human; if (h == null || h < 0 || (this.plan[h] && this.plan[h].length)) return; this.plan[h] = [...planSeason(h, rng(this.seed ^ 0x5eed))]; }
+  onSchedule(T) { return T.level === 'finals' || (this.plan[this.human] || []).includes(T.key); }
   field() { return PLAYERS.filter(p => this.pool === 'all' || p.active || p.id === this.human).map(p => p.id); }
   // before any points exist: career strength, with this season's form on top, so each season opens with its own order
   // (by his level - data.js LEVEL - and the season's form, not his career win rate: by that Kyrgios opened above Thiem)
@@ -306,7 +312,7 @@ export class Season {
   bank(d, skipped) {
     const T = d.T, P = d.points();
     for (const id in P) this.pts[id] = (this.pts[id] || 0) + P[id];
-    const planned = this.field().filter(id => this.plan[id] && this.plan[id].includes(T.key)), entered = new Set(d.entrantIds());
+    const planned = this.field().filter(id => id !== this.human && this.plan[id] && this.plan[id].includes(T.key)), entered = new Set(d.entrantIds());
     const out = planned.filter(id => !entered.has(id));
     // (the whole draw kept, to be looked at again from the calendar - he said "after a tournament is finished you should be able to
     // click on it and see what happened")
@@ -322,7 +328,7 @@ export class Season {
     this.save();
   }
   close() { this.bank(this.draw, false); }
-  simEvent() { const d = this.open(); d.simAll(); this.close(); }
+  simEvent() { if (!this.draw && this.event && !this.onSchedule(this.event)) { this.skipEvent(); return; } const d = this.open(); d.simAll(); this.close(); }
   // sit an event out (he said "there should be a way not to enter in an event"): it is played without him - its field drawn from
   // everyone else, its matches simulated - and he takes nothing from it
   skipEvent() {
@@ -337,7 +343,7 @@ export class Season {
     try {
       const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!j) return null;
       const s = new Season(j.human, { seed: j.seed, pool: j.pool }); s.ev = j.ev; s.pts = j.pts; s.results = j.results || [];
-      if (j.plan) s.plan = j.plan; if (j.form) s.form = j.form; s.inj = j.inj || {}; s.news = j.news || []; s.ready = j.ready ?? -1;
+      if (j.plan) { s.plan = j.plan; s.planHuman(); } if (j.form) s.form = j.form; s.inj = j.inj || {}; s.news = j.news || []; s.ready = j.ready ?? -1;
       // (the random stream picks up from the week, not from the start: a season reloaded mid-year does not replay its first weeks' luck)
       s.r = rng((j.seed + j.ev * 7919) | 0);
       if (j.draw) s.draw = Draw.from(j.draw, (j.seed + j.ev * 977) | 0, s.ctx());
