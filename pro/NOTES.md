@@ -2067,3 +2067,11 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   that wing, by his own man's read (mind.js READ), and go the wrong way when it is wrong; now and then a beat slow off the split step,
   more often tired; a drop shot read late. Stand-in (classicbot, Sinner v Djokovic): reads 121 in 600 points, right 59, wrong-footed 62;
   it won 46-47% (51/46 before); the computer's Tour bonus cpuQ 0.03 -> 0, cpuHold 0.6 -> 0.55: 44-47%.
+- Moving under his own keys (he said manual's "acceleration/decceleration and direction changing are absolutely fried"; KEY_QUICK, a
+  1.7x on the body's acceleration, had not done it). Measured through the real controller: a reversal at full speed took 0.4 s to stop
+  and 0.65 s to get to 3 m/s back, a turn drifted sideways half a second (the whole change of velocity braked as one), and acceleration
+  was one flat rate to top speed. Now (sim.js KEY, whenever he moves himself - keys held or let go - and not the game's legs
+  (human.js autoGo) or his swing): a quick first step easing toward top speed (2.6 m/s at 0.1 s, 4 at 0.2), the part of his speed
+  across the way he wants to go taken off at 30 m/s/s, let go of or reversed braked at 24 (from 6 m/s, stopped in 0.25 s; reversed
+  and going back in 0.3 s), scaled by his own acceleration and tiredness. Filmed from the TV angle: runs, plants, turns, stops.
+  Stand-in (classicbot, Auto legs): 47-49% (44-47% before).

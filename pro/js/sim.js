@@ -32,7 +32,11 @@ export function ritualFor(name, u) {
 // walking between points, as a share of top speed: about a metre and a half a second, a player's unhurried walk (at 0.3, nearly
 // two metres a second, the gait went half way to a jog, knees bent, and he trotted back to the line)
 export const WALK_K = 0.23;
-export const KEY_QUICK = 1.7;
+// Moving under his own keys (he said manual movement's "acceleration/decceleration and direction changing are absolutely fried"): a
+// quick first step easing toward his top speed, the part of his speed across the way he now wants to go taken off at once (a turn
+// is a turn, not a half-second drift), and let go of, or reversed, braked hard (m/s/s, for a man of average acceleration; his own
+// acceleration and tiredness scale them).
+export const KEY = { acc: 20, stop: 24, turn: 30 };
 export const TIMING = { prep: 0.90, swing: 0.15, follow: 0.42, recover: 0.38, serveSwing: 0.30, tossUp: 0.62, tossFly: 0.80 };
 
 // Reach, metres from the body centre.
@@ -614,10 +618,23 @@ export class Match {
     const tvx = mx * top, tvz = mz * top * back;
     const dvx = tvx - p.vx, dvz = tvz - p.vz, dv = Math.hypot(dvx, dvz);
     const braking = (tvx * p.vx + tvz * p.vz) < 0.5 * (p.vx * p.vx + p.vz * p.vz);
-    // (moved by a person's own keys he gets going, stops and turns round 1.7 times as quick - his top speed his own: at a body's 7 m/s/s it
-    // took 0.4 s to reach 3 m/s and nearly a second to turn a run round, and he said "the player still feels really slow and clumsy")
-    const a = pr.accel * (braking ? (pr.brake || 1.35) : 1) * (p.walk ? 0.5 : 1) * (p.mind ? p.mind.accelK() : 1) * (p.keyMove ? KEY_QUICK : 1);
-    if (dv > 1e-6) { const k = Math.min(1, a * dt / dv); p.vx += dvx * k; p.vz += dvz * k; }
+    if (p.keyMove) {
+      // (under his own keys, KEY above: as the body's own acceleration, 7 m/s/s, it took 0.4 s to reach 3 m/s, nearly a second to turn
+      // a run round, and a turn drifted sideways half a second - "the player still feels really slow and clumsy", then "fried")
+      const kq = pr.accel / 7.2 * (p.mind ? p.mind.accelK() : 1) * (p.walk ? 0.5 : 1), tl = Math.hypot(tvx, tvz);
+      if (tl < 1e-6) { const sp = Math.hypot(p.vx, p.vz), ns = Math.max(0, sp - KEY.stop * kq * dt); if (sp > 1e-6) { p.vx *= ns / sp; p.vz *= ns / sp; } }
+      else {
+        const ux = tvx / tl, uz = tvz / tl; let al = p.vx * ux + p.vz * uz, px = p.vx - al * ux, pz = p.vz - al * uz;
+        const pl = Math.hypot(px, pz); if (pl > 1e-6) { const k = Math.max(0, pl - KEY.turn * kq * dt) / pl; px *= k; pz *= k; }
+        if (al < 0) al = Math.min(0, al + KEY.stop * kq * dt);
+        else if (al > tl) al = Math.max(tl, al - KEY.stop * kq * dt);
+        else al = Math.min(tl, al + KEY.acc * kq * (1 - 0.65 * al / tl) * dt);
+        p.vx = al * ux + px; p.vz = al * uz + pz;
+      }
+    } else {
+      const a = pr.accel * (braking ? (pr.brake || 1.35) : 1) * (p.walk ? 0.5 : 1) * (p.mind ? p.mind.accelK() : 1);
+      if (dv > 1e-6) { const k = Math.min(1, a * dt / dv); p.vx += dvx * k; p.vz += dvz * k; }
+    }
     // a server is carried into the court by his serve: he lands on the front foot about half a metre inside where he
     // stood, then comes back for the return (his tracked serve is kept centred on the hips, so this travel is the game's)
     if (st && st.kind === 'serve' && st.tc != null) { const su = this.t - st.tc; if (su >= 0 && su < 0.32) { p.vx = 0; p.vz = -p.sgn * 2.8 * (1 - su / 0.32); } }

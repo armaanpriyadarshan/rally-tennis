@@ -40,6 +40,8 @@ export class Human {
     this.readAt = 0; this.readInc = null; this.buf = -9;
     this.build = 'classic-9';                        // named in the local play log, so a browser running a stale copy shows up
   }
+  // the game's legs move him this frame (not his own: sim.js KEY is for his)
+  autoGo(p, x, z, arrive) { p.keyMove = false; this.coach.goTo(p, x, z, arrive); }
   update(m, i, dt) {
     const p = m.players[i], inp = this.g.input, s = p.sgn, g = this.g;
     p.move.x = 0; p.move.z = 0;
@@ -96,6 +98,8 @@ export class Human {
     } else if (ph === 'toss' && serving) { /* rooted */ }
     else {
       const A = g.opts.assist == null ? 2 : g.opts.assist;
+      // (his own movement, sim.js KEY, keys held or let go, unless the game's legs move him this frame (autoGo) or he is swinging)
+      p.keyMove = !(p.stroke && !p.stroke.done && p.stroke.tc != null);
       const committed = (this.buf > m.t || (!!p.stroke && !p.stroke.done && p.stroke.tc != null));
       // In the classic game the arrows held as you swing are the aim. So while a ball is on its way to him the
       // legs are the game's own (all the way with Auto footwork, the last three metres with Assist) and the
@@ -115,7 +119,6 @@ export class Human {
       const helped = coming && (A > 0 || armedM) && (shortRun || Math.hypot(plan.S.x - p.x, plan.S.z - p.z) < near); this.helpedNow = !!helped;
       const any = (!(p.stroke && !p.stroke.done && p.stroke.tc != null)) && Math.abs(mv.x) + Math.abs(mv.y) > 0.01 && !(A === 0 && helped);   /* (W A S D held, he moves himself, the game's legs standing aside until he lets go; not through the swing itself) */
       if (any) {
-        p.keyMove = true;   /* (sim.js movePlayer: his own keys move him quicker off the mark, to a stop and round: KEY_QUICK) */
         p.move.x = mv.x * s; p.move.z = -mv.y * s; p.goDist = null;
         // (and where the arrows point at where the ball is to be met, the figure is told how far that is, as the game's own legs tell
         // it: a long run starts with a turn and is run, a step or two is shuffled. Left unknown, every run with the arrows to a ball
@@ -153,15 +156,15 @@ export class Human {
         if (m.ball.lastHit === i && this.guessBall !== m.incoming) { this.guessBall = m.incoming; if (this.guessFor !== os) this.guessH = null; this.leanX = null; } }   /* (a new ball of his: last one's guess is gone) */
       if (plan && !plan.leave) {
         const dx = plan.S.x - p.x, dz = plan.S.z - p.z, d = Math.hypot(dx, dz);
-        if (!any && m.t >= this.readAt && (A >= 2 || shortRun || (A >= 1 && d < 5.0) || (armedM && d < 1.6) || (committed && A > 0))) { this.coach.goTo(p, plan.S.x, plan.S.z, 0.05); if (p.burstOK && d > 0.6) m.burst(i, dx, dz); }
-        else if (!any && A >= 1 && m.t < this.readAt && this.leanX != null && !m.ball.isServe) this.coach.goTo(p, this.leanX, this.leanZ, 0.2);   /* (before he has read the ball, on where he leant) */
+        if (!any && m.t >= this.readAt && (A >= 2 || shortRun || (A >= 1 && d < 5.0) || (armedM && d < 1.6) || (committed && A > 0))) { this.autoGo(p, plan.S.x, plan.S.z, 0.05); if (p.burstOK && d > 0.6) m.burst(i, dx, dz); }
+        else if (!any && A >= 1 && m.t < this.readAt && this.leanX != null && !m.ball.isServe) this.autoGo(p, this.leanX, this.leanZ, 0.2);   /* (before he has read the ball, on where he leant) */
       } else if (!any && A >= 1 && ph === 'live' && m.ball.lastHit === i) {
         // after his shot: back to cover the court, or, behind an approach, in to the net (the game chose it with the shot)
         const r = this.coach.recoverSpot(m, i), gH = this.guessH, tx = gH ? r.x + clamp(gH.worldX - r.x, -gH.lean, gH.lean) : r.x;
         this.leanX = tx; this.leanZ = r.z; this.leanFor = m.incoming;
-        this.coach.goTo(p, tx, r.z, A >= 2 ? 0.2 : 0.6);
+        this.autoGo(p, tx, r.z, A >= 2 ? 0.2 : 0.6);
       }
-      else if (!any && ph === 'ready' && p.spot) this.coach.goTo(p, p.spot.x, p.spot.z);
+      else if (!any && ph === 'ready' && p.spot) this.autoGo(p, p.spot.x, p.spot.z);
     }
     // ---- timing read-out: seconds until the ideal moment to let go ----
     this.tau = null;
