@@ -2080,3 +2080,6 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   others' plans are unchanged; given to a saved season on load), and an event simulated that is not on it is played without him, as
   Skip. Events he enters and plays are his choice; the Finals go by the ranking. Six simulated seasons (Sinner, Nadal, Federer): 18-20
   events each - every major, 8-9 of 9 Masters, 5-6 of 16 500s, the Finals.
+- Nobody starts a season injured (he asked "how do players start the season injured"): the week's late withdrawals (2% a man, by how
+  injury-prone he is) were rolled for the year's first event the moment a new season's screen opened. Not for the first event now;
+  40 simulated season starts: none hurt on the first screen, 37 by the second event.

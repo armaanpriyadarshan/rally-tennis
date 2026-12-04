@@ -268,6 +268,7 @@ export class Season {
   // the week's late withdrawals, once: a planned man pulls out ill and misses just this event (an injury keeps him out longer: below)
   prepare() {
     const T = this.event; if (!T || this.ready === this.ev) return; this.ready = this.ev;
+    if (this.ev === 0) return;   // (not before the year's first event: every man starts the season fit - he asked "how do players start the season injured")
     for (const id of this.field()) if (this.plays(id, T) && this.r() < 0.02 * injuryRisk(id)) { const j = this.r() < 0.6 ? { part: 'illness', days: 4 + Math.round(this.r() * 5), surgery: false } : pickInjury(id, this.r); this.hurt(id, j, 'withdrew'); }
   }
   // who plays this week (the human too, unless he sits it out)
