@@ -152,7 +152,7 @@ class App {
     this.on('[data-go]', n => this[n.dataset.go]());
   }
   how() {
-    const K = [['W A S D', 'Move'], ['Space', 'Toss · Serve · Hit'], ['Space early', 'Manual footwork: your last steps to the ball are taken for you'], ['Hold ← or →', 'Angle'], ['Hold ↑ / ↓', 'Lob or deep · drop shot or short angle'], ['Hold ↑ / ↓ on serve', 'Kick · slice'], ['Space at the toss\'s top', 'More pace'], ['V', 'Camera'], ['Tab', 'Statistics'], ['M', 'Sound'], ['Esc', 'Pause']];
+    const K = [['W A S D', 'Move'], ['Space', 'Toss · Serve · Hit'], ['Manual footwork', 'You move yourself; the last two metres to the ball are taken for you'], ['Hold ← or →', 'Angle'], ['Hold ↑ / ↓', 'Lob or deep · drop shot or short angle'], ['Hold ↑ / ↓ on serve', 'Kick · slice'], ['Space at the toss\'s top', 'More pace'], ['V', 'Camera'], ['Tab', 'Statistics'], ['M', 'Sound'], ['Esc', 'Pause']];
     this.screen(this.bar('Controls') + `<div class="keys">${K.map(([k, t]) => `<kbd>${k}</kbd><span>${t}</span>`).join('')}</div>`, '', true);
     this.on('[data-back]', () => this.home());
   }

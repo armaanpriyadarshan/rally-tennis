@@ -5,6 +5,7 @@ import { COURT, lerp } from './physics.js';
 import { TIMING, reachFor } from './sim.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const MANUAL_NEAR = 2.0;   // (m: Manual footwork's last steps, the game's)
 
 // Two ways to play. CLASSIC is the first Rally's: arrows or WASD move, Space tosses, serves and
 // hits, and whichever arrow is held as the racket swings aims the ball — left or right for the
@@ -107,11 +108,12 @@ export class Human {
       const coming = ph === 'live' && m.ball.live && m.ball.lastHit !== i && plan && !plan.leave;
       // (how near the ball he must have got himself before the game's legs take over: Assist does the last
       // five metres, Manual the last adjusting steps, as a player's feet settle without his thinking about them)
-      const near = A >= 2 ? 1e9 : A >= 1 ? 5.0 : 1.6;
-      // Manual is Top Spin's way (he asked for manual movement "top spin style"): he moves himself all the way, and the last adjusting
-      // steps, within 1.6 m, are the game's only once he has pressed Space for this ball - pressed early, the swing waits for the ball
-      // and his legs take him the last of the way, his own keys or not. Without the press, nothing moves him.
-      const armedM = A === 0 && coming && this.buf > m.t && this.aimFor === m.incoming;
+      const near = A >= 2 ? 1e9 : A >= 1 ? 5.0 : MANUAL_NEAR;
+      // Manual: he moves himself, and the last adjusting steps - within MANUAL_NEAR of where the ball is met - are the game's, so the
+      // stroke is played from where it should be (with them only after an early Space, he said "getting to the right spot is hard plus
+      // hits looks terrible due to the player positioning"). A key held clearly away from the ball still keeps him his own.
+      const dS = coming ? Math.hypot(plan.S.x - p.x, plan.S.z - p.z) : 9, away = coming && dS > 0.05 && (mv.x * s * (plan.S.x - p.x) - mv.y * s * (plan.S.z - p.z)) / dS < -0.8 && dS > 0.8;   /* (straight away from it, and not in the last steps: a correction made near the spot is still the game's) */
+      const armedM = A === 0 && coming && dS < MANUAL_NEAR && !away;
       // With Assist a ball dropping short in front of him is the game's to run down from the start, as with Auto: by the time
       // a person has seen a drop shot for what it is and pressed a key, three or four tenths of a second, the run up from the
       // baseline is lost, and in the last five metres the legs that take over can no longer make it up.
@@ -156,7 +158,7 @@ export class Human {
         if (m.ball.lastHit === i && this.guessBall !== m.incoming) { this.guessBall = m.incoming; if (this.guessFor !== os) this.guessH = null; this.leanX = null; } }   /* (a new ball of his: last one's guess is gone) */
       if (plan && !plan.leave) {
         const dx = plan.S.x - p.x, dz = plan.S.z - p.z, d = Math.hypot(dx, dz);
-        if (!any && m.t >= this.readAt && (A >= 2 || shortRun || (A >= 1 && d < 5.0) || (armedM && d < 1.6) || (committed && A > 0))) { this.autoGo(p, plan.S.x, plan.S.z, 0.05); if (p.burstOK && d > 0.6) m.burst(i, dx, dz); }
+        if (!any && m.t >= this.readAt && (A >= 2 || shortRun || (A >= 1 && d < 5.0) || armedM || (committed && A > 0))) { this.autoGo(p, plan.S.x, plan.S.z, 0.05); if (p.burstOK && d > 0.6) m.burst(i, dx, dz); }
         else if (!any && A >= 1 && m.t < this.readAt && this.leanX != null && !m.ball.isServe) this.autoGo(p, this.leanX, this.leanZ, 0.2);   /* (before he has read the ball, on where he leant) */
       } else if (!any && A >= 1 && ph === 'live' && m.ball.lastHit === i) {
         // after his shot: back to cover the court, or, behind an approach, in to the net (the game chose it with the shot)

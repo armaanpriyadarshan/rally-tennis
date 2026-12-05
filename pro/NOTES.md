@@ -2083,3 +2083,8 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
 - Nobody starts a season injured (he asked "how do players start the season injured"): the week's late withdrawals (2% a man, by how
   injury-prone he is) were rolled for the year's first event the moment a new season's screen opened. Not for the first event now;
   40 simulated season starts: none hurt on the first screen, 37 by the second event.
+- Manual's last steps are the game's again, without an early Space (he said "manual movement is still really hard and getting to the
+  right spot is hard plus hits looks terrible due to the player positioning"): within 2 m of where the ball is met (human.js
+  MANUAL_NEAR) the game's legs put him there, his keys or not, unless he holds a key straight away from it from further than 0.8 m. A
+  keyboard bot that misjudges the spot by 0.7 m (s.d.) and holds the nearest of eight directions toward its guess: off the spot at
+  contact median 0.91 m -> 0.27 m (1.0 m misjudged: 0.21 m), points won 45% -> 52-54%, fewer whiffs.
