@@ -63,15 +63,21 @@ export class Human {
     // ---- feet ----
     p.keyMove = false;
     let plan = this.plan = ph === 'live' ? this.coach.track(m, i) : null; this.helpedNow = false;
-    // (W A S D move him, the arrows aim, with every footwork: tried with the arrows moving him in Manual until Space, he said "lowkey
-    // bring back the separate movement keys")
+    // The arrows do both (he said "just make it the default i hate the current ones", then "get rid of wasd"): they move him until the
+    // game's legs take him the last of the way to the ball - Manual's last two metres, Assist's last five - and from then until he has
+    // swung they aim. (Tried before with the arrows aiming only after an early Space, steering all the way in with them, he went back
+    // to separate keys; with the last steps the game's, the hand-over is where he stops having to move.)
     const A0 = (g.opts.assist == null ? 2 : g.opts.assist) === 0 && ph === 'live';
-    const mv = inp.moveKeys ? inp.moveKeys() : inp.move();
+    const arrows = inp.move(), none = { x: 0, y: 0 };
+    let mv = arrows;
     // Running round the ball, as moving did in the first game: an arrow held toward the side the ball is coming to takes him
     // on past it, so he meets it on the other side of his body (round a backhand to hit a forehand, or round a forehand), the
     // footwork doing the running. Held away from the ball it changes nothing. Up to a third of a second before he meets it.
-    if (!A0 && plan && !plan.leave && plan.tc != null && plan.tc - m.t > 0.3 && m.ball.live && m.ball.lastHit !== i && !(p.stroke && p.stroke.tc != null)) {
-      const lk = (inp.down('ArrowRight') || inp.down('KeyD') ? 1 : 0) - (inp.down('ArrowLeft') || inp.down('KeyA') ? 1 : 0);
+    // (only once the game's legs have him - Assist's last five metres, or all the way with Auto: running in with the arrows, an arrow
+    // held toward the ball's side is the way he is going, not a run round it)
+    const Aft = g.opts.assist == null ? 2 : g.opts.assist, legsHave = !!plan && !plan.leave && plan.S && (Aft >= 2 || (Aft === 1 && Math.hypot(plan.S.x - p.x, plan.S.z - p.z) < 5.0));
+    if (!A0 && legsHave && plan && !plan.leave && plan.tc != null && plan.tc - m.t > 0.3 && m.ball.live && m.ball.lastHit !== i && !(p.stroke && p.stroke.tc != null)) {
+      const lk = (inp.down('ArrowRight') ? 1 : 0) - (inp.down('ArrowLeft') ? 1 : 0);
       let want = lk ? (-lk * p.hs > 0 ? 'fh' : 'bh') : null;
       // (decided early and then kept for this ball: an arrow pressed late is the aim, not a run round the ball, and released it
       // does not swing him back; let either happen part way into the take-back, and the racket was set up on one side and
@@ -119,6 +125,7 @@ export class Human {
       // baseline is lost, and in the last five metres the legs that take over can no longer make it up.
       const shortRun = A === 1 && coming && (((p.z - plan.S.z) * s > 3.0) || (m.incoming && (m.incoming.apex || 0) > 4 && plan.pre));   /* (and back under a lob for the overhead, from the start) */
       const helped = coming && (A > 0 || armedM) && (shortRun || Math.hypot(plan.S.x - p.x, plan.S.z - p.z) < near); this.helpedNow = !!helped;
+      this.arrowsMove = !helped && !(p.stroke && !p.stroke.done && p.stroke.tc != null); if (!this.arrowsMove) mv = none;
       const any = (!(p.stroke && !p.stroke.done && p.stroke.tc != null)) && Math.abs(mv.x) + Math.abs(mv.y) > 0.01 && !(A === 0 && helped);   /* (W A S D held, he moves himself, the game's legs standing aside until he lets go; not through the swing itself) */
       if (any) {
         p.move.x = mv.x * s; p.move.z = -mv.y * s; p.goDist = null;
@@ -194,12 +201,18 @@ export class Human {
     // ---- hands: the first game's way ----
     {
       const pressed = inp.takePressed(); inp.takeEdges();
-      // (W A S D move him, he asked for "wasd movement"; the arrows alone aim.)
-      const dn = c => inp.down(c) && (!/^Key[WASD]$/.test(c)), pr = c => pressed.has(c) && (!/^Key[WASD]$/.test(c));
-      let lat = (dn('ArrowRight') || dn('KeyD') ? 1 : 0) - (dn('ArrowLeft') || dn('KeyA') ? 1 : 0), fk = (dn('ArrowUp') || dn('KeyW') ? 1 : 0) - (dn('ArrowDown') || dn('KeyS') ? 1 : 0);
+      const dn = c => inp.down(c), pr = c => pressed.has(c);
+      let lat = (dn('ArrowRight') ? 1 : 0) - (dn('ArrowLeft') ? 1 : 0), fk = (dn('ArrowUp') ? 1 : 0) - (dn('ArrowDown') ? 1 : 0);
       const go = pressed.has('Space') || pressed.has('Enter');
       // (an arrow tapped between two frames is a press too: read from the keys pressed since the last frame as well as those held)
-      const latT = lat || (pr('ArrowRight') || pr('KeyD') ? 1 : 0) - (pr('ArrowLeft') || pr('KeyA') ? 1 : 0), fkT = fk || (pr('ArrowUp') || pr('KeyW') ? 1 : 0) - (pr('ArrowDown') || pr('KeyS') ? 1 : 0);
+      let latT = lat || (pr('ArrowRight') ? 1 : 0) - (pr('ArrowLeft') ? 1 : 0), fkT = fk || (pr('ArrowUp') ? 1 : 0) - (pr('ArrowDown') ? 1 : 0);
+      // (with the ball coming: arrows still moving him are not the aim, except the way he is going at a press; ↑ and ↓ - lob or deep, drop
+      // shot or short angle - count only pressed afresh once the game's legs have him, not held from running in, and are kept for the ball)
+      if (ph === 'live' && m.ball.live && m.ball.lastHit !== i) {
+        if (this.fkZFor !== m.incoming) { this.fkZFor = m.incoming; this.fkZ = 0; }
+        if (this.arrowsMove && !go) { lat = 0; latT = 0; fk = 0; fkT = 0; }
+        else { const e = (pr('ArrowUp') ? 1 : 0) - (pr('ArrowDown') ? 1 : 0); if (e) this.fkZ = e; fk = fkT = this.fkZ; }
+      }
       if (go && this.log) this.log.push(['press', +m.t.toFixed(2), ph, this.tau == null ? null : +this.tau.toFixed(3), m.ball.lastHit, m.ball.live ? 1 : 0, +Math.hypot(m.ball.x - p.x, m.ball.z - p.z).toFixed(1), lat, fk, serving ? 1 : 0]);
       this.power = 0; this.kindNow = null; this.hold = null;
       if (ph !== 'live') this.aimPreview = null;

@@ -10,7 +10,7 @@ export class Input {
     this.pad = null;
     const kd = e => {
       if (!this.enabled) return;
-      if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
       if (!e.repeat) { this.keys.add(e.code); this.pressed.add(e.code); }
     };
     const ku = e => { this.keys.delete(e.code); };
@@ -19,22 +19,10 @@ export class Input {
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
   down(code) { return this.keys.has(code); }
-  // movement as a vector: x right, y forward
+  // movement as a vector: x right, y forward - the arrows (and a pad's stick); W A S D do nothing (he said "get rid of wasd")
   move() {
     let x = 0, y = 0;
-    if (this.down('KeyD') || this.down('ArrowRight')) x += 1;
-    if (this.down('KeyA') || this.down('ArrowLeft')) x -= 1;
-    if (this.down('KeyW') || this.down('ArrowUp')) y += 1;
-    if (this.down('KeyS') || this.down('ArrowDown')) y -= 1;
-    const p = this.pad;
-    if (p && (Math.abs(p.lx) > 0.18 || Math.abs(p.ly) > 0.18)) { x = p.lx; y = -p.ly; }
-    const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
-    return { x, y };
-  }
-  // movement on W A S D (and a pad's stick) only: with the first game's controls the arrows are the aim
-  moveKeys() {
-    let x = 0, y = 0;
-    if (this.down('KeyD')) x += 1; if (this.down('KeyA')) x -= 1; if (this.down('KeyW')) y += 1; if (this.down('KeyS')) y -= 1;
+    if (this.down('ArrowRight')) x += 1; if (this.down('ArrowLeft')) x -= 1; if (this.down('ArrowUp')) y += 1; if (this.down('ArrowDown')) y -= 1;
     const p = this.pad;
     if (p && (Math.abs(p.lx) > 0.18 || Math.abs(p.ly) > 0.18)) { x = p.lx; y = -p.ly; }
     const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }

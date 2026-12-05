@@ -54,7 +54,7 @@ const bot = { isHuman: true, update(mm, i, dt) {
     if (srvAt != null && mm.t >= srvAt) { pressed.add('Space'); srvAt = 1e9; }
   } else if (ph === 'live') {
     const inc = mm.incoming;
-    if (inc && inc !== lastInc && mm.ball.lastHit !== i) { lastInc = inc; plan = { off: gauss() * sig, done: false }; keys.clear(); const r = rng(); if (r < 0.3) keys.add('ArrowLeft'); else if (r < 0.6) keys.add('ArrowRight'); const q = rng(); if (q < 0.25) keys.add('ArrowUp'); else if (q < 0.31) keys.add('ArrowDown'); }
+    if (inc && inc !== lastInc && mm.ball.lastHit !== i) { lastInc = inc; plan = { off: gauss() * sig, done: false }; keys.clear(); const r = rng(); if (r < 0.3) keys.add('ArrowLeft'); else if (r < 0.6) keys.add('ArrowRight'); const q = rng(); if (q < 0.25) { keys.add('ArrowUp'); pressed.add('ArrowUp'); } else if (q < 0.31) { keys.add('ArrowDown'); pressed.add('ArrowDown'); } }   /* (pressed, not only held: near the ball ↑ ↓ count only pressed afresh) */
     // he presses about when the ball arrives, a little early or late; early is forgiven for a moment
     if (a.late != null) {
       // press `late` seconds after the ball gets to him (negative: before), the way a player who watches the ball does

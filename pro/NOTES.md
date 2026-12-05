@@ -2088,3 +2088,9 @@ Plan and status: ~/.cache/rally-research/footwork-rebuild.md.
   MANUAL_NEAR) the game's legs put him there, his keys or not, unless he holds a key straight away from it from further than 0.8 m. A
   keyboard bot that misjudges the spot by 0.7 m (s.d.) and holds the nearest of eight directions toward its guess: off the spot at
   contact median 0.91 m -> 0.27 m (1.0 m misjudged: 0.21 m), points won 45% -> 52-54%, fewer whiffs.
+- Arrows only (he said "just make it the default i hate the current ones", then "get rid of wasd"): the arrows move him until the
+  game's legs take the last of the way to the ball (Manual's 2 m, Assist's 5 m), then aim until he has swung; W A S D do nothing.
+  Arrows still moving him are not aim except the way he is going at a press; ↑ ↓ (lob or deep, drop shot or short angle) count only
+  pressed afresh once the legs have him, and are kept for that ball. Running round the ball (an arrow toward the ball's side) only
+  once the legs have him. classicbot presses its ↑ ↓ as well as holding them; its results as before (49/47/45%). The keyboard bot in
+  Manual on arrows: off the spot at contact median 0.21-0.25 m.
